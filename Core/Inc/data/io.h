@@ -2,7 +2,7 @@
 #define IO_H
 #include "cmsis_os.h"
 #include "stm32f4xx_hal.h"
-//#include "moving_average.h"
+#include "moving_average.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <time.h>
@@ -30,14 +30,17 @@ typedef struct {
 
 typedef struct {
     osMutexId_t mutex;          /**< Mutex for thread-safe access */
-    //MovingAverage_Data_t ma;    /**< Moving average for filtering */
+    MovingAverage_Data_t ma;    /**< Moving average for filtering */
+    int32_t zero_current_mv;    /**< ADC-pin voltage at zero current */
+    uint32_t sensitivity_uv_per_ma; /**< ADC-pin sensitivity after divider */
+    bool calibration_valid;
     int32_t value;              /**< Filtered current in mA */
     uint32_t last_updated;
 } Current;
 
 typedef struct {
     osMutexId_t mutex;          /**< Mutex for thread-safe access */
-    //MovingAverage_Data_t ma;    /**< Moving average for filtering */
+    MovingAverage_Data_t ma;    /**< Moving average for filtering */
     uint32_t value;             /**< Filtered voltage in mV */
     uint32_t last_updated;
 } VSense_t;
@@ -53,6 +56,12 @@ typedef enum {
     EFUSE_STATUS_DIAGNOSTIC_ERROR,
     EFUSE_STATUS_STALE
 } EFuseStatus;
+
+typedef enum {
+    EFUSE_FAULT_RESPONSE_REPORT_ONLY = 0,
+    EFUSE_FAULT_RESPONSE_DISABLE,
+    EFUSE_FAULT_RESPONSE_LATCH_OFF
+} EFuseFaultResponse;
 
 typedef struct {
     osMutexId_t mutex;
@@ -76,21 +85,39 @@ typedef struct {
     /* Current-sense feedback */
     uint16_t current_raw;
     int32_t current_ma;
+    MovingAverage_Data_t current_ma_filter;
+
+    /* Current conversion and load-specific thresholds */
+    int32_t zero_current_mv;
+    uint32_t sensitivity_uv_per_ma;
+    int32_t open_load_ma;
+    int32_t over_current_ma;
+    int32_t short_circuit_ma;
+    bool current_config_valid;
+
+    /* Load-specific response policy. Defaults to report-only. */
+    EFuseFaultResponse open_load_response;
+    EFuseFaultResponse over_current_response;
+    EFuseFaultResponse short_circuit_response;
+    EFuseFaultResponse diagnostic_error_response;
+    EFuseFaultResponse stale_response;
+    bool fault_latched;
 
     /* Interpreted state */
     EFuseStatus status;
     uint32_t last_updated;
 } EFuse;
 
-// Flag for comparator event
-#define IO_COMP_EVENT 1
-
 // Initializers, Setters and getters for IO/temps
 HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio, const char* mutex_name);
 HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio, const char* mutex_name);
 HAL_StatusTypeDef IO_InitCurrent(Current* current, const char* mutex_name);
+HAL_StatusTypeDef IO_ConfigureCurrentSense(Current *current, int32_t zero_current_mv, uint32_t sensitivity_uv_per_ma);
+HAL_StatusTypeDef IO_UpdateCurrentFromRaw(Current *current, uint16_t raw, uint32_t vref_mv);
 HAL_StatusTypeDef IO_InitVSense(VSense_t* v, const char* mutex_name);
 HAL_StatusTypeDef IO_InitEFuse(EFuse* efuse, const char* mutex_name, GPIO_TypeDef *in_port, uint16_t in_pin, GPIO_TypeDef *den_port, uint16_t den_pin, ADC_HandleTypeDef *adc, uint32_t is_channel);
+HAL_StatusTypeDef IO_ConfigureEFuseCurrent(EFuse *efuse, int32_t zero_current_mv, uint32_t sensitivity_uv_per_ma, int32_t open_load_ma, int32_t over_current_ma, int32_t short_circuit_ma);
+HAL_StatusTypeDef IO_ConfigureEFuseFaultResponses(EFuse *efuse, EFuseFaultResponse open_load, EFuseFaultResponse over_current, EFuseFaultResponse short_circuit, EFuseFaultResponse diagnostic_error, EFuseFaultResponse stale);
 bool IO_GetDigitalIO(DigitalIO *dio);
 uint16_t IO_GetAnalogIO(AnalogIO *aio);
 int32_t IO_GetCurrent(Current *c);
@@ -101,6 +128,10 @@ void IO_SetAnalogIO(AnalogIO *aio, uint16_t value);
 void IO_SetCurrent(Current *c, int32_t value);
 void IO_SetVSense(VSense_t *v, uint32_t value);
 HAL_StatusTypeDef IO_SetEFuseCommand(EFuse *efuse, bool command);
+HAL_StatusTypeDef IO_SetEFuseStatus(EFuse *efuse, EFuseStatus status);
+HAL_StatusTypeDef IO_UpdateEFuseRaw(EFuse *efuse, uint16_t current_raw, uint32_t vref_mv);
+HAL_StatusTypeDef IO_EnforceEFuseFaultResponse(EFuse *efuse);
+HAL_StatusTypeDef IO_ClearEFuseFault(EFuse *efuse);
 
 //SDC Inputs
 extern DigitalIO bspd_latched;
@@ -124,18 +155,16 @@ extern AnalogIO apps1;
 extern AnalogIO apps2;
 extern AnalogIO front_brake_pressure;
 extern AnalogIO rear_brake_pressure;
-extern AnalogIO current_sense_12v_raw;
-extern Current current_sense_12v;
+extern AnalogIO input_voltage_12v_raw;
+extern VSense_t input_voltage_12v;
 extern AnalogIO output_voltage_5v_raw;
-extern Current current_sense_5v;
+extern VSense_t output_voltage_5v;
 extern AnalogIO data_rail_sns;
 
 extern AnalogIO lv_current_raw;
 extern Current lv_current;
 extern AnalogIO hv_current_raw;
 extern Current hv_current;
-
-extern VSense_t output_v_sense_5;
 
 extern EFuse batt_fans_L_efuse;
 extern EFuse batt_fans_R_efuse;

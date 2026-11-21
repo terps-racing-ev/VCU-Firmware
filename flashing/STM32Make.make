@@ -87,8 +87,11 @@ endif
 C_SOURCES =  \
 Core/Src/data/can.c \
 Core/Src/data/config.c \
+Core/Src/data/io.c \
+Core/Src/data/moving_average.c \
 Core/Src/drivers/bootloader.c \
 Core/Src/drivers/eeprom.c \
+Core/Src/drivers/pwm.c \
 Core/Src/freertos.c \
 Core/Src/main.c \
 Core/Src/managers/can_manager.c \
