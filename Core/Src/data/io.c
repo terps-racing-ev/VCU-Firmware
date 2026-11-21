@@ -98,75 +98,8 @@ HAL_StatusTypeDef IO_InitCurrent(Current *current, const char *mutex_name)
     }
 
     MovingAverage_Init(&current->ma, MA_WINDOW_SIZE);
-    current->zero_current_mv = 0;
-    current->sensitivity_uv_per_ma = 0U;
-    current->calibration_valid = false;
     current->value = 0;
     current->last_updated = 0U;
-
-    return HAL_OK;
-}
-
-HAL_StatusTypeDef IO_ConfigureCurrentSense(
-    Current *current,
-    int32_t zero_current_mv,
-    uint32_t sensitivity_uv_per_ma)
-{
-    if (current == NULL ||
-        current->mutex == NULL ||
-        zero_current_mv < 0 ||
-        sensitivity_uv_per_ma == 0U) {
-        return HAL_ERROR;
-    }
-
-    if (osMutexAcquire(current->mutex, osWaitForever) != osOK) {
-        return HAL_ERROR;
-    }
-
-    current->zero_current_mv = zero_current_mv;
-    current->sensitivity_uv_per_ma = sensitivity_uv_per_ma;
-    current->calibration_valid = true;
-    MovingAverage_Init(&current->ma, MA_WINDOW_SIZE);
-
-    if (osMutexRelease(current->mutex) != osOK) {
-        return HAL_ERROR;
-    }
-
-    return HAL_OK;
-}
-
-HAL_StatusTypeDef IO_UpdateCurrentFromRaw(
-    Current *current,
-    uint16_t raw,
-    uint32_t vref_mv)
-{
-    int32_t converted_ma;
-
-    if (current == NULL || current->mutex == NULL) {
-        return HAL_ERROR;
-    }
-
-    if (osMutexAcquire(current->mutex, osWaitForever) != osOK) {
-        return HAL_ERROR;
-    }
-
-    if (!current->calibration_valid ||
-        _IO_ConvertRawCurrent(
-            raw,
-            vref_mv,
-            current->zero_current_mv,
-            current->sensitivity_uv_per_ma,
-            &converted_ma) != HAL_OK) {
-        (void)osMutexRelease(current->mutex);
-        return HAL_ERROR;
-    }
-
-    current->value = MovingAverage_Update(&current->ma, converted_ma);
-    current->last_updated = HAL_GetTick();
-
-    if (osMutexRelease(current->mutex) != osOK) {
-        return HAL_ERROR;
-    }
 
     return HAL_OK;
 }

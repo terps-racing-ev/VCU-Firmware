@@ -90,6 +90,7 @@ Core/Src/data/config.c \
 Core/Src/data/io.c \
 Core/Src/data/moving_average.c \
 Core/Src/drivers/bootloader.c \
+Core/Src/drivers/curr_sense.c \
 Core/Src/drivers/eeprom.c \
 Core/Src/drivers/pwm.c \
 Core/Src/freertos.c \

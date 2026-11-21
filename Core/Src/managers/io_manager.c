@@ -2,6 +2,7 @@
 
 #include "cmsis_os.h"
 #include "data/io.h"
+#include "drivers/curr_sense.h"
 #include "drivers/pwm.h"
 #include "main.h"
 
@@ -48,6 +49,7 @@ HAL_StatusTypeDef IO_Manager_Init(void) {
     //if (IO_ConfigureEFuseCurrent(&rad_fans_efuse, zero_current_mv, sensitivity_uv_per_ma, open_load_ma, over_current_ma, short_circuit_ma) != HAL_OK) return HAL_ERROR;
     //if (IO_ConfigureEFuseCurrent(&pump_efuse, zero_current_mv, sensitivity_uv_per_ma, open_load_ma, over_current_ma, short_circuit_ma) != HAL_OK) return HAL_ERROR;
     //if (IO_ConfigureEFuseCurrent(&drs_efuse, zero_current_mv, sensitivity_uv_per_ma, open_load_ma, over_current_ma, short_circuit_ma) != HAL_OK) return HAL_ERROR;
+    // Fault response configs based on above configs, need to determine what the correct response is given the situation
     // Fault-response order: open load, over-current, short circuit, diagnostic error, stale feedback. Repeat with load-specific choices.
     // if (IO_ConfigureEFuseFaultResponses(&batt_fans_L_efuse, EFUSE_FAULT_RESPONSE_REPORT_ONLY, EFUSE_FAULT_RESPONSE_DISABLE, EFUSE_FAULT_RESPONSE_LATCH_OFF, EFUSE_FAULT_RESPONSE_LATCH_OFF, EFUSE_FAULT_RESPONSE_REPORT_ONLY) != HAL_OK) return HAL_ERROR;
     // if (IO_ConfigureEFuseFaultResponses(&batt_fans_R_efuse, EFUSE_FAULT_RESPONSE_REPORT_ONLY, EFUSE_FAULT_RESPONSE_DISABLE, EFUSE_FAULT_RESPONSE_LATCH_OFF, EFUSE_FAULT_RESPONSE_LATCH_OFF, EFUSE_FAULT_RESPONSE_REPORT_ONLY) != HAL_OK) return HAL_ERROR;
@@ -85,9 +87,6 @@ HAL_StatusTypeDef IO_Manager_Init(void) {
     if (IO_InitCurrent(&lv_current, "lv_current") != HAL_OK) return HAL_ERROR;
     if (IO_InitAnalogIO(&hv_current_raw, "hv_current_raw") != HAL_OK) return HAL_ERROR;
     if (IO_InitCurrent(&hv_current, "hv_current") != HAL_OK) return HAL_ERROR;
-    /* Current-sense calibration values must be measured at the ADC pin. */
-    //if (IO_ConfigureCurrentSense(&lv_current, LV_ZERO_CURRENT_MV, LV_SENSITIVITY_UV_PER_MA) != HAL_OK) return HAL_ERROR;
-    //if (IO_ConfigureCurrentSense(&hv_current, HV_ZERO_CURRENT_MV, HV_SENSITIVITY_UV_PER_MA) != HAL_OK) return HAL_ERROR;
     //PWM Init seperate
     if (PWM_Init(&drs_pwm, &htim3, TIM_CHANNEL_1) != HAL_OK) return HAL_ERROR;
     if (PWM_SetDutyPermille(&drs_pwm, 0U) != HAL_OK) return HAL_ERROR;
@@ -193,6 +192,8 @@ static void _IO_ReadDigitalInputs(void)
 
 static void _IO_ReadAnalogInputs(uint32_t vref_mv)
 {
+    int32_t converted_ma;
+    int32_t filtered_ma;
     uint16_t raw;
 
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_13, &raw) == HAL_OK) {
@@ -209,11 +210,15 @@ static void _IO_ReadAnalogInputs(uint32_t vref_mv)
     }
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_10, &raw) == HAL_OK) {
         IO_SetAnalogIO(&lv_current_raw, raw);
-        (void)IO_UpdateCurrentFromRaw(&lv_current, raw, vref_mv);
+        converted_ma = CurrSense_CalculateLV(raw, vref_mv);
+        filtered_ma = MovingAverage_Update(&lv_current.ma, converted_ma);
+        IO_SetCurrent(&lv_current, filtered_ma);
     }
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_3, &raw) == HAL_OK) {
         IO_SetAnalogIO(&hv_current_raw, raw);
-        (void)IO_UpdateCurrentFromRaw(&hv_current, raw, vref_mv);
+        converted_ma = CurrSense_CalculateHV(raw, vref_mv);
+        filtered_ma = MovingAverage_Update(&hv_current.ma, converted_ma);
+        IO_SetCurrent(&hv_current, filtered_ma);
     }
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_11, &raw) == HAL_OK) {
         IO_SetAnalogIO(&input_voltage_12v_raw, raw);

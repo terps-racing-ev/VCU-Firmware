@@ -44,6 +44,7 @@ Core/Src/data/moving_average.c \
 Core/Src/managers/io_manager.c \
 Core/Src/managers/can_manager.c \
 Core/Src/managers/config_manager.c \
+Core/Src/drivers/curr_sense.c \
 Core/Src/drivers/eeprom.c \
 Core/Src/drivers/pwm.c \
 Core/Src/stm32f4xx_it.c \

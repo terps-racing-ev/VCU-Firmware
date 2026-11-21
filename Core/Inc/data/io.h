@@ -31,9 +31,6 @@ typedef struct {
 typedef struct {
     osMutexId_t mutex;          /**< Mutex for thread-safe access */
     MovingAverage_Data_t ma;    /**< Moving average for filtering */
-    int32_t zero_current_mv;    /**< ADC-pin voltage at zero current */
-    uint32_t sensitivity_uv_per_ma; /**< ADC-pin sensitivity after divider */
-    bool calibration_valid;
     int32_t value;              /**< Filtered current in mA */
     uint32_t last_updated;
 } Current;
@@ -112,8 +109,6 @@ typedef struct {
 HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio, const char* mutex_name);
 HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio, const char* mutex_name);
 HAL_StatusTypeDef IO_InitCurrent(Current* current, const char* mutex_name);
-HAL_StatusTypeDef IO_ConfigureCurrentSense(Current *current, int32_t zero_current_mv, uint32_t sensitivity_uv_per_ma);
-HAL_StatusTypeDef IO_UpdateCurrentFromRaw(Current *current, uint16_t raw, uint32_t vref_mv);
 HAL_StatusTypeDef IO_InitVSense(VSense_t* v, const char* mutex_name);
 HAL_StatusTypeDef IO_InitEFuse(EFuse* efuse, const char* mutex_name, GPIO_TypeDef *in_port, uint16_t in_pin, GPIO_TypeDef *den_port, uint16_t den_pin, ADC_HandleTypeDef *adc, uint32_t is_channel);
 HAL_StatusTypeDef IO_ConfigureEFuseCurrent(EFuse *efuse, int32_t zero_current_mv, uint32_t sensitivity_uv_per_ma, int32_t open_load_ma, int32_t over_current_ma, int32_t short_circuit_ma);
