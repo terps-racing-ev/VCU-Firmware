@@ -12,14 +12,14 @@ extern TIM_HandleTypeDef htim3;
 
 static PWM_Output drs_pwm;
 
-#define IO_ADC_POLL_TIMEOUT_MS       5U
-#define IO_ADC_MAX_COUNTS            4095U
-#define IO_INPUT_12V_FULL_SCALE_MV   15000U
-#define IO_OUTPUT_5V_FULL_SCALE_MV   5000U
-#define IO_VREF_DEFAULT_MV           3300U
-#define IO_VREF_MIN_VALID_MV         2800U
-#define IO_VREF_MAX_VALID_MV         3600U
-#define IO_UPDATE_PERIOD_MS          10U
+#define IO_ADC_POLL_TIMEOUT_MS 5U
+#define IO_ADC_MAX_COUNTS 4095U
+#define IO_INPUT_12V_FULL_SCALE_MV 15000U
+#define IO_OUTPUT_5V_FULL_SCALE_MV 5000U
+#define IO_VREF_DEFAULT_MV 3300U
+#define IO_VREF_MIN_VALID_MV 2800U
+#define IO_VREF_MAX_VALID_MV 3600U
+#define IO_UPDATE_PERIOD_MS 10U
 
 static HAL_StatusTypeDef _IO_ReadADCChannel(
     ADC_HandleTypeDef *adc,

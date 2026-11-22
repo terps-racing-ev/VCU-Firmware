@@ -2,34 +2,38 @@
 
 #include <limits.h>
 
-//Assumes the same DHAB S/124 current sensor from HVC, check if this applies to vcu
 /*
- * Initial values recreated from the HVC DHAB S/124 implementation:
+ * LV current sensor: Allegro ACS37012LLZATR-030B5
+ * Vout gets scaled down to ADC level before passing to ADC
+ *
+ * HV current sensor?: LEM DHAB S/124 high-range channel, recreated from HVC:
  * https://www.lem.com/sites/default/files/products_datasheets/dhab_s124_v5.pdf
  *
- * These describe the sensor output before the MCU ADC:
+ * Both conversions use:
  *   current_mA = (sensor_output_uV - zero_uV) * 1000 / sensitivity_uV_per_A
  */
 #define CURR_SENSE_ADC_COUNTS 4096LL
-#define CURR_SENSE_ZERO_OUTPUT_UV 2500000LL
 
-#define CURR_SENSE_LV_DIVIDER_NUM 2001003LL
-#define CURR_SENSE_LV_DIVIDER_DEN 1000000LL
-#define CURR_SENSE_LV_SENSITIVITY_UV_PER_A 26700LL
+#define CURR_SENSE_LV_ZERO_OUTPUT_UV 2500000LL
+#define CURR_SENSE_LV_SENSITIVITY_UV_PER_A 66700LL
+#define CURR_SENSE_LV_DIVIDER_NUM 2LL
+#define CURR_SENSE_LV_DIVIDER_DEN 1LL
+#define CURR_SENSE_LV_FLIP_DIRECTION 0
 
+#define CURR_SENSE_HV_ZERO_OUTPUT_UV 2500000LL
 #define CURR_SENSE_HV_DIVIDER_NUM 2002004LL
 #define CURR_SENSE_HV_DIVIDER_DEN 1000000LL
 #define CURR_SENSE_HV_SENSITIVITY_UV_PER_A 4000LL
-
-/* Matches the HVC sign convention. Set to 0 if VCU positive current is reversed. */
-#define CURR_SENSE_FLIP_DIRECTION 1
+#define CURR_SENSE_HV_FLIP_DIRECTION 1
 
 static int32_t CurrSense_Convert(
     uint16_t adc_value,
     uint32_t vref_mv,
     int64_t divider_num,
     int64_t divider_den,
-    int64_t sensitivity_uv_per_a)
+    int64_t zero_output_uv,
+    int64_t sensitivity_uv_per_a,
+    int flip_direction)
 {
     int64_t adc_pin_uv;
     int64_t sensor_output_uv;
@@ -44,12 +48,12 @@ static int32_t CurrSense_Convert(
         CURR_SENSE_ADC_COUNTS;
     sensor_output_uv = (adc_pin_uv * divider_num) / divider_den;
     current_ma =
-        ((sensor_output_uv - CURR_SENSE_ZERO_OUTPUT_UV) * 1000LL) /
+        ((sensor_output_uv - zero_output_uv) * 1000LL) /
         sensitivity_uv_per_a;
 
-#if CURR_SENSE_FLIP_DIRECTION
-    current_ma = -current_ma;
-#endif
+    if (flip_direction != 0) {
+        current_ma = -current_ma;
+    }
 
     if (current_ma > INT32_MAX) {
         current_ma = INT32_MAX;
@@ -67,7 +71,9 @@ int32_t CurrSense_CalculateLV(uint16_t adc_value, uint32_t vref_mv)
         vref_mv,
         CURR_SENSE_LV_DIVIDER_NUM,
         CURR_SENSE_LV_DIVIDER_DEN,
-        CURR_SENSE_LV_SENSITIVITY_UV_PER_A);
+        CURR_SENSE_LV_ZERO_OUTPUT_UV,
+        CURR_SENSE_LV_SENSITIVITY_UV_PER_A,
+        CURR_SENSE_LV_FLIP_DIRECTION);
 }
 
 int32_t CurrSense_CalculateHV(uint16_t adc_value, uint32_t vref_mv)
@@ -77,5 +83,7 @@ int32_t CurrSense_CalculateHV(uint16_t adc_value, uint32_t vref_mv)
         vref_mv,
         CURR_SENSE_HV_DIVIDER_NUM,
         CURR_SENSE_HV_DIVIDER_DEN,
-        CURR_SENSE_HV_SENSITIVITY_UV_PER_A);
+        CURR_SENSE_HV_ZERO_OUTPUT_UV,
+        CURR_SENSE_HV_SENSITIVITY_UV_PER_A,
+        CURR_SENSE_HV_FLIP_DIRECTION);
 }
