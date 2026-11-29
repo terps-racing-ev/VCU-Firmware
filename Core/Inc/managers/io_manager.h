@@ -25,4 +25,6 @@ HAL_StatusTypeDef IO_SetDRSPWM(
     bool enabled,
     uint16_t duty_permille);
 
+uint16_t IO_GetDRSPWMDutyPermille(void);
+
 #endif /* IO_MANAGER_H */

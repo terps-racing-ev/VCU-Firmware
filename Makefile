@@ -41,9 +41,11 @@ Core/Src/data/can.c \
 Core/Src/data/config.c \
 Core/Src/data/io.c \
 Core/Src/data/moving_average.c \
+Core/Src/drivers/bootloader.c \
 Core/Src/managers/io_manager.c \
 Core/Src/managers/can_manager.c \
 Core/Src/managers/config_manager.c \
+Core/Src/managers/debug_manager.c \
 Core/Src/drivers/curr_sense.c \
 Core/Src/drivers/eeprom.c \
 Core/Src/drivers/pwm.c \

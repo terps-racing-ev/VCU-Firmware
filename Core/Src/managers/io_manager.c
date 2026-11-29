@@ -307,3 +307,8 @@ HAL_StatusTypeDef IO_SetDRSPWM(
 
     return IO_SetEFuseCommand(&drs_efuse, true);
 }
+
+uint16_t IO_GetDRSPWMDutyPermille(void)
+{
+    return PWM_GetDutyPermille(&drs_pwm);
+}

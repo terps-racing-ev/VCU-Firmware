@@ -378,6 +378,34 @@ EFuseStatus IO_GetEFuseStatus(EFuse *efuse)
     return status;
 }
 
+HAL_StatusTypeDef IO_GetEFuseSnapshot(
+    EFuse *efuse,
+    EFuseSnapshot *snapshot)
+{
+    if (efuse == NULL || snapshot == NULL || efuse->mutex == NULL) {
+        return HAL_ERROR;
+    }
+
+    if (osMutexAcquire(efuse->mutex, osWaitForever) != osOK) {
+        return HAL_ERROR;
+    }
+
+    snapshot->command = efuse->command;
+    snapshot->output_enabled = efuse->output_enabled;
+    snapshot->diagnostic_enabled = efuse->diagnostic_enabled;
+    snapshot->current_config_valid = efuse->current_config_valid;
+    snapshot->fault_latched = efuse->fault_latched;
+    snapshot->current_raw = efuse->current_raw;
+    snapshot->current_ma = efuse->current_ma;
+    snapshot->status = efuse->status;
+
+    if (osMutexRelease(efuse->mutex) != osOK) {
+        return HAL_ERROR;
+    }
+
+    return HAL_OK;
+}
+
 HAL_StatusTypeDef IO_SetEFuseStatus(EFuse *efuse, EFuseStatus status)
 {
     if (efuse == NULL ||

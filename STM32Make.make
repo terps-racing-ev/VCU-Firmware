@@ -88,9 +88,11 @@ Core/Src/data/can.c \
 Core/Src/data/config.c \
 Core/Src/data/io.c \
 Core/Src/data/moving_average.c \
+Core/Src/drivers/bootloader.c \
 Core/Src/managers/io_manager.c \
 Core/Src/managers/can_manager.c \
 Core/Src/managers/config_manager.c \
+Core/Src/managers/debug_manager.c \
 Core/Src/drivers/curr_sense.c \
 Core/Src/drivers/eeprom.c \
 Core/Src/drivers/pwm.c \
@@ -98,6 +100,8 @@ Core/Src/stm32f4xx_hal_msp.c \
 Core/Src/stm32f4xx_it.c \
 Core/Src/syscalls.c \
 Core/Src/sysmem.c \
+Core/Src/freertos.c \
+Core/Src/stm32f4xx_hal_timebase_tim.c \
 Core/Src/system_stm32f4xx.c \
 Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c \
 Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_adc.c \
@@ -114,7 +118,19 @@ Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c \
 Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c \
 Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c \
 Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c \
-Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c \
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim.c \
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim_ex.c \
+Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.c \
+Middlewares/Third_Party/FreeRTOS/Source/croutine.c \
+Middlewares/Third_Party/FreeRTOS/Source/event_groups.c \
+Middlewares/Third_Party/FreeRTOS/Source/list.c \
+Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/port.c \
+Middlewares/Third_Party/FreeRTOS/Source/portable/MemMang/heap_4.c \
+Middlewares/Third_Party/FreeRTOS/Source/queue.c \
+Middlewares/Third_Party/FreeRTOS/Source/stream_buffer.c \
+Middlewares/Third_Party/FreeRTOS/Source/tasks.c \
+Middlewares/Third_Party/FreeRTOS/Source/timers.c
 
 
 CXX_SOURCES = \
@@ -144,12 +160,12 @@ ifdef ARM_GCC_PATH
     SZ = $(PREFIX)$(ARM_GCC_PATH)/$(ARM_PREFIX)size$(POSTFIX)
     DP = $(PREFIX)$(ARM_GCC_PATH)/$(ARM_PREFIX)objdump$(POSTFIX)
 else
-  CC ?= $(ARM_PREFIX)gcc
-  CXX ?= $(ARM_PREFIX)g++$
-  AS ?= $(ARM_PREFIX)gcc -x assembler-with-cpp
-  CP ?= $(ARM_PREFIX)objcopy
-  SZ ?= $(ARM_PREFIX)size
-  DP ?= $(ARM_PREFIX)objdump
+  CC = $(ARM_PREFIX)gcc
+  CXX = $(ARM_PREFIX)g++
+  AS = $(ARM_PREFIX)gcc -x assembler-with-cpp
+  CP = $(ARM_PREFIX)objcopy
+  SZ = $(ARM_PREFIX)size
+  DP = $(ARM_PREFIX)objdump
 endif
 
 HEX = $(CP) -O ihex
@@ -211,7 +227,10 @@ C_INCLUDES =  \
 -IDrivers/CMSIS/Device/ST/STM32F4xx/Include \
 -IDrivers/CMSIS/Include \
 -IDrivers/STM32F4xx_HAL_Driver/Inc \
--IDrivers/STM32F4xx_HAL_Driver/Inc/Legacy
+-IDrivers/STM32F4xx_HAL_Driver/Inc/Legacy \
+-IMiddlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 \
+-IMiddlewares/Third_Party/FreeRTOS/Source/include \
+-IMiddlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
 
 
 
@@ -247,7 +266,7 @@ CXXFLAGS += $(ASSEMBLER_LIST_OUTPUT_FLAG)
 # LDFLAGS
 #######################################
 # link script
-LDSCRIPT = STM32F405XX_FLASH.ld
+LDSCRIPT = STM32F405xx_FLASH.ld
 
 # libraries
 LIBS = -lc -lm -lnosys 
@@ -291,11 +310,11 @@ all: bank-a bank-b
 
 # Bank A uses sectors 5 and 6.
 bank-a:
-	$(MAKE) -f STM32Make.make BUILD_VARIANT=bank-a LDSCRIPT=STM32F405_Sectors_5_6.ld VECT_TAB_OFFSET=0x20000 firmware-image
+	$(MAKE) -f STM32Make.make BUILD_VARIANT=bank-a LDSCRIPT=flashing/STM32F405_Sectors_5_6.ld VECT_TAB_OFFSET=0x20000 firmware-image
 
 # Bank B uses sectors 7 and 8.
 bank-b:
-	$(MAKE) -f STM32Make.make BUILD_VARIANT=bank-b LDSCRIPT=STM32F405_Sectors_7_8.ld VECT_TAB_OFFSET=0x60000 firmware-image
+	$(MAKE) -f STM32Make.make BUILD_VARIANT=bank-b LDSCRIPT=flashing/STM32F405_Sectors_7_8.ld VECT_TAB_OFFSET=0x60000 firmware-image
 else
 .PHONY: all firmware-image
 all: firmware-image
@@ -371,10 +390,10 @@ $(BUILD_DIRECTORY): | $(RELEASE_DIRECTORY)
 #######################################
 ifeq ($(strip $(BUILD_VARIANT)),)
 flash: all
-	"$(OPENOCD)" -f ./openocd.cfg -c "program $(RELEASE_DIRECTORY)/bank-a/$(TARGET)-bank-a.elf verify; program $(RELEASE_DIRECTORY)/bank-b/$(TARGET)-bank-b.elf verify; reset; exit"
+	"$(OPENOCD)" -f flashing/openocd.cfg -c "program $(RELEASE_DIRECTORY)/bank-a/$(TARGET)-bank-a.elf verify; program $(RELEASE_DIRECTORY)/bank-b/$(TARGET)-bank-b.elf verify; reset; exit"
 else
 flash: all
-	"$(OPENOCD)" -f ./openocd.cfg -c "program $(RELEASE_DIRECTORY)/$(TARGET).elf verify reset exit"
+	"$(OPENOCD)" -f flashing/openocd.cfg -c "program $(RELEASE_DIRECTORY)/$(TARGET).elf verify reset exit"
 endif
 
 
@@ -383,7 +402,7 @@ endif
 # erase
 #######################################
 erase: all
-	"$(OPENOCD)" -f ./openocd.cfg -c "init; reset halt; stm32f4x mass_erase 0; exit"
+	"$(OPENOCD)" -f flashing/openocd.cfg -c "init; reset halt; stm32f4x mass_erase 0; exit"
 
 #######################################
 # clean up

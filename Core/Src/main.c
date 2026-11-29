@@ -26,6 +26,7 @@
 #include <string.h>
 #include "managers/can_manager.h"
 #include "managers/config_manager.h"
+#include "managers/debug_manager.h"
 #include "managers/io_manager.h"
 
 /* USER CODE END Includes */
@@ -109,6 +110,18 @@ const osThreadAttr_t ConfigManager_attributes = {
   .stack_size = sizeof(ConfigManagerBuffer),
   .priority = (osPriority_t) osPriorityLow,
 };
+/* Definitions for DebugManager */
+osThreadId_t DebugManagerHandle;
+uint32_t DebugManagerBuffer[ 128 ];
+osStaticThreadDef_t DebugManagerControlBlock;
+const osThreadAttr_t DebugManager_attributes = {
+  .name = "DebugManager",
+  .cb_mem = &DebugManagerControlBlock,
+  .cb_size = sizeof(DebugManagerControlBlock),
+  .stack_mem = &DebugManagerBuffer[0],
+  .stack_size = sizeof(DebugManagerBuffer),
+  .priority = (osPriority_t) osPriorityLow,
+};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -126,6 +139,7 @@ extern void IO_Manager_Task(void *argument);
 extern void CTRL_CAN_Manager_Task(void *argument);
 extern void DAQ_CAN_Manager_Task(void *argument);
 extern void Config_Manager_Task(void *argument);
+extern void Debug_Manager_Task(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -208,6 +222,9 @@ int main(void)
   /* creation of ConfigManager */
   ConfigManagerHandle = osThreadNew(Config_Manager_Task, NULL, &ConfigManager_attributes);
 
+  /* creation of DebugManager */
+  DebugManagerHandle = osThreadNew(Debug_Manager_Task, NULL, &DebugManager_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
   if (CTRL_CAN_ManagerInit() != HAL_OK) {
     Error_Handler();
@@ -219,6 +236,9 @@ int main(void)
     Error_Handler();
   }
   if (Config_Manager_Init() != HAL_OK) {
+    Error_Handler();
+  }
+  if (Debug_Manager_Init() != HAL_OK) {
     Error_Handler();
   }
   /* USER CODE END RTOS_THREADS */
@@ -614,6 +634,7 @@ static void MX_GPIO_Init(void)
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
+  (void)argument;
   /* Infinite loop */
   for(;;)
   {

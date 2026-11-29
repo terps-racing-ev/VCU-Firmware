@@ -5,6 +5,7 @@
 #include "data/can.h"
 #include "main.h"
 #include "managers/config_manager.h"
+#include "managers/debug_manager.h"
 
 #define MAX_TX_RETRIES 3U
 #define CAN_RX_QUEUE_LENGTH 16U
@@ -16,6 +17,7 @@ extern osMessageQueueId_t DAQ_CAN_TxQueueHandle;
 
 static const CAN_RxHandler CAN_RxHandlers[] = {
     Config_RxHandler
+    , Debug_RxHandler
 };
 #define CAN_RxHandlers_Size (sizeof(CAN_RxHandlers)/sizeof(CAN_RxHandler))
 

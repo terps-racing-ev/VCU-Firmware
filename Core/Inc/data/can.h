@@ -2,11 +2,15 @@
 #define DATA_CAN_H
 
 #include "cmsis_os.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 /* CAN IDs */
 #define CAN_CONFIG_CMD        0xC0
 #define CAN_CONFIG_REPLY      0xC1
+#define CAN_DEBUG_CMD         0xD0
+#define CAN_DEBUG_REPLY       0xD1
+#define CAN_DEBUG_DATA        0xD2
 
 
 

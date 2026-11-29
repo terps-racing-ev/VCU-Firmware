@@ -105,6 +105,17 @@ typedef struct {
     uint32_t last_updated;
 } EFuse;
 
+typedef struct {
+    bool command;
+    bool output_enabled;
+    bool diagnostic_enabled;
+    bool current_config_valid;
+    bool fault_latched;
+    uint16_t current_raw;
+    int32_t current_ma;
+    EFuseStatus status;
+} EFuseSnapshot;
+
 // Initializers, Setters and getters for IO/temps
 HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio, const char* mutex_name);
 HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio, const char* mutex_name);
@@ -118,6 +129,9 @@ uint16_t IO_GetAnalogIO(AnalogIO *aio);
 int32_t IO_GetCurrent(Current *c);
 uint32_t IO_GetVSense(VSense_t *v);
 EFuseStatus IO_GetEFuseStatus(EFuse *efuse);
+HAL_StatusTypeDef IO_GetEFuseSnapshot(
+    EFuse *efuse,
+    EFuseSnapshot *snapshot);
 void IO_SetDigitalIO(DigitalIO *dio, bool value);
 void IO_SetAnalogIO(AnalogIO *aio, uint16_t value);
 void IO_SetCurrent(Current *c, int32_t value);

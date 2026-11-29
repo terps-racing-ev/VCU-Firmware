@@ -86,8 +86,6 @@ void Config_Manager_Task(void *argument)
       CAN_SendDAQMsg(&msg);
     }
 
-    // TODO: remove (debug msg)
-    CAN_SendCTRLMsg(&msg);
     osDelay(1);
   }
 }

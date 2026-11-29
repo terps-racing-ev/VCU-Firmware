@@ -1,6 +1,8 @@
 #include "stm32f4xx_hal.h"
 #include "drivers/bootloader.h"
 
+#include <stdbool.h>
+
 /* STM32F405RG flash layout: bootloader sectors 0-1, metadata sectors 2-3,
  * unused sector 4, slot A sectors 5-6, and slot B sectors 7-8.
  */

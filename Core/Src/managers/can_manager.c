@@ -3,6 +3,8 @@
 #include "managers/can_manager.h"
 #include "main.h"
 
+#include <stddef.h>
+
 extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 
@@ -133,7 +135,7 @@ void CTRL_CAN_Manager_Task(void *argument)
     while (osMessageQueueGet(CTRL_CAN_RxQueueHandle, &message, NULL, 0U) == osOK)
     { 
       // Send to each of the msg handlers
-      for (int i = 0; i < CAN_RxHandlers_Size; i++) {
+      for (size_t i = 0U; i < CAN_RxHandlers_Size; i++) {
         CAN_RxHandlers[i](&message);
       }
     }
@@ -181,7 +183,7 @@ void DAQ_CAN_Manager_Task(void *argument)
     while (osMessageQueueGet(DAQ_CAN_RxQueueHandle, &message, NULL, 0U) == osOK)
     { 
       // Send to each of the msg handlers
-      for (int i = 0; i < CAN_RxHandlers_Size; i++) {
+      for (size_t i = 0U; i < CAN_RxHandlers_Size; i++) {
         CAN_RxHandlers[i](&message);
       }
     }
