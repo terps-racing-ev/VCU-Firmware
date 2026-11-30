@@ -5,9 +5,22 @@
 #include <stdint.h>
 
 /* CAN IDs */
+
+// Config Messages
+// CX             XX            XX
+//  ^ cmd/reply    ^ board ID    ^ vaddr
 #define CAN_CONFIG_CMD        0xC0
 #define CAN_CONFIG_REPLY      0xC1
-#define CAN_RESET_CMD         0xA0
+
+
+// Debug Messages
+// DX             XX            XX
+//  ^ cmd/msg     ^ board ID    ^ action/debug id
+#define CAN_DEBUG_CMD         0xD0
+#define CAN_DEBUG_MSG         0xD1
+
+
+
 
 typedef struct
 {

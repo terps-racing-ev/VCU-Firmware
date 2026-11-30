@@ -7,8 +7,8 @@
 #define CONFIG_WRITE_QUEUE_LENGTH 16U
 #define CONFIG_READ_QUEUE_LENGTH 16U
 
-/* Call after osKernelInitialize(), before starting the scheduler. Returns
- * HAL_OK/HAL_ERROR. Access EEPROM through data/config.h after init.
+/* Call after osKernelInitialize() and Config_Init(), before starting the scheduler.
+ * Returns HAL_OK/HAL_ERROR.
  */
 int Config_Manager_Init(void);
 void Config_Manager_Task(void *argument);

@@ -1,6 +1,5 @@
 #include "managers/config_manager.h"
 #include "main.h"
-#include "drivers/bootloader.h"
 
 typedef struct
 {
@@ -16,26 +15,17 @@ typedef struct
 osMessageQueueId_t Config_WriteQueueHandle;
 osMessageQueueId_t Config_ReadQueueHandle;
 
-uint8_t board_id;
-
 void Config_PackWriteReply(CAN_Message_t*, uint8_t, EEPROM_StatusTypeDef);
 void Config_PackReadReply(CAN_Message_t*, uint8_t, EEPROM_StatusTypeDef, uint16_t);
 
+/**
+ * Initialize config and read/write queues
+ */
 int Config_Manager_Init(void)
 {
-  if (Config_WriteQueueHandle != NULL)
-  {
-    return HAL_OK;
-  }
-
-  if (EEPROM_Init() != EEPROM_OK)
-  {
+  if (Config_Init() != EEPROM_OK) {
     return HAL_ERROR;
   }
-
-  // Read bootloader memory
-  // Only time this every happens
-  board_id = Bootloader_ReadBoardId();
 
   Config_WriteQueueHandle = osMessageQueueNew(CONFIG_WRITE_QUEUE_LENGTH,
                                              sizeof(Config_WriteRequest_t), NULL);
@@ -71,7 +61,7 @@ void Config_Manager_Task(void *argument)
       EEPROM_StatusTypeDef status = Config_WriteVariable(w_req.virtualAddress, w_req.value);
       Config_PackWriteReply(&msg, w_req.virtualAddress, status);
 
-      // Send on both CAN busses since we don't know which it came from
+      // Send on both CAN buses since we don't know which it came from
       CAN_SendCTRLMsg(&msg);
       CAN_SendDAQMsg(&msg);
     }
@@ -82,7 +72,7 @@ void Config_Manager_Task(void *argument)
       EEPROM_StatusTypeDef status = Config_ReadVariable(r_req.virtualAddress, &value);
       Config_PackReadReply(&msg, r_req.virtualAddress, status, value);
 
-      // Send on both CAN busses since we don't know which it came from
+      // Send on both CAN buses since we don't know which it came from
       CAN_SendCTRLMsg(&msg);
       CAN_SendDAQMsg(&msg);
     }
