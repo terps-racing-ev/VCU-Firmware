@@ -2,7 +2,7 @@
 #include "config.h"
 #include "stm32f4xx_hal.h"
 
-bool Reset_RxHandler(const CAN_Message_t *msg){
+bool Debug_RxHandler(const CAN_Message_t *msg){
     // 0x   D0    XX            00
     //      ^cmd  ^ board id    ^ filler
     // no data included

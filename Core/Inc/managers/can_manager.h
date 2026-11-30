@@ -19,7 +19,7 @@ extern osMessageQueueId_t DAQ_CAN_TxQueueHandle;
 
 static const CAN_RxHandler CAN_RxHandlers[] = {
     Config_RxHandler,
-    Reset_RxHandler
+    Debug_RxHandler
 };
 #define CAN_RxHandlers_Size (sizeof(CAN_RxHandlers)/sizeof(CAN_RxHandler))
 
