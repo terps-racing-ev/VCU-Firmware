@@ -1,0 +1,180 @@
+VERSION "VCU debug protocol 1"
+
+NS_ :
+    CM_
+    VAL_
+
+BS_:
+
+BU_: VCU DebugTool
+
+BO_ 2161115136 VCU_DebugCommand: 5 DebugTool
+ SG_ Mode : 0|8@1+ (1,0) [0|255] "" VCU
+ SG_ GroupMask : 8|8@1+ (1,0) [0|255] "" VCU
+ SG_ Period : 16|16@1+ (1,0) [0|65535] "ms" VCU
+ SG_ Token : 32|8@1+ (1,0) [0|255] "" VCU
+
+BO_ 2161180672 VCU_DebugReply: 6 VCU
+ SG_ Token : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Result : 8|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Mode : 16|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ GroupMask : 24|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Period : 32|16@1+ (1,0) [0|65535] "ms" DebugTool
+
+BO_ 2161246208 VCU_DebugHeader: 5 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Mode : 8|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ GroupMask : 16|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ ProtocolVersion : 24|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ FrameCount : 32|8@1+ (1,0) [0|255] "" DebugTool
+
+BO_ 2161246209 VCU_DebugDigitalIO: 5 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ RTD : 8|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ BSPDLatched : 9|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ BSPDFault : 10|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ IMDLatched : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ BMSLatched : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ SDCPostRaw : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ SDCPostILS : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ SDCPostButtons : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ TSSIGreen : 24|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ TSSIRed : 25|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ BrakeLight : 26|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ Buzzer : 27|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DataRailEnable : 28|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DataRailDiagnosticEnable : 29|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ RTMLampCheck : 30|1@1+ (1,0) [0|1] "" DebugTool
+
+BO_ 2161246224 VCU_DebugAnalog0: 7 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ APPS1Raw : 8|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ APPS2Raw : 24|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ FrontBrakePressureRaw : 40|16@1+ (1,0) [0|65535] "" DebugTool
+
+BO_ 2161246225 VCU_DebugAnalog1: 7 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ RearBrakePressureRaw : 8|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Input12VRaw : 24|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Output5VRaw : 40|16@1+ (1,0) [0|65535] "" DebugTool
+
+BO_ 2161246226 VCU_DebugAnalog2: 7 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ DataRailRaw : 8|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ LVCurrentRaw : 24|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ HVCurrentRaw : 40|16@1+ (1,0) [0|65535] "" DebugTool
+
+BO_ 2161246240 VCU_DebugVoltages: 7 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Input12V : 8|24@1+ (1,0) [0|16777215] "mV" DebugTool
+ SG_ Output5V : 32|24@1+ (1,0) [0|16777215] "mV" DebugTool
+
+BO_ 2161246241 VCU_DebugCurrents: 7 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ LVCurrent : 8|24@1- (1,0) [-8388608|8388607] "mA" DebugTool
+ SG_ HVCurrent : 32|24@1- (1,0) [-8388608|8388607] "mA" DebugTool
+
+BO_ 2161246256 VCU_DebugEFuseBatteryFanLeft: 8 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Status : 8|3@1+ (1,0) [0|7] "" DebugTool
+ SG_ Command : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ OutputEnabled : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DiagnosticEnabled : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ FaultLatched : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentConfigValid : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentRaw : 16|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Current : 32|32@1- (1,0) [-2147483648|2147483647] "mA" DebugTool
+
+BO_ 2161246257 VCU_DebugEFuseBatteryFanRight: 8 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Status : 8|3@1+ (1,0) [0|7] "" DebugTool
+ SG_ Command : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ OutputEnabled : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DiagnosticEnabled : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ FaultLatched : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentConfigValid : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentRaw : 16|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Current : 32|32@1- (1,0) [-2147483648|2147483647] "mA" DebugTool
+
+BO_ 2161246258 VCU_DebugEFuseRadiatorFan: 8 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Status : 8|3@1+ (1,0) [0|7] "" DebugTool
+ SG_ Command : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ OutputEnabled : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DiagnosticEnabled : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ FaultLatched : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentConfigValid : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentRaw : 16|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Current : 32|32@1- (1,0) [-2147483648|2147483647] "mA" DebugTool
+
+BO_ 2161246259 VCU_DebugEFusePump: 8 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Status : 8|3@1+ (1,0) [0|7] "" DebugTool
+ SG_ Command : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ OutputEnabled : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DiagnosticEnabled : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ FaultLatched : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentConfigValid : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentRaw : 16|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Current : 32|32@1- (1,0) [-2147483648|2147483647] "mA" DebugTool
+
+BO_ 2161246260 VCU_DebugEFuseDRS: 8 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Status : 8|3@1+ (1,0) [0|7] "" DebugTool
+ SG_ Command : 11|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ OutputEnabled : 12|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ DiagnosticEnabled : 13|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ FaultLatched : 14|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentConfigValid : 15|1@1+ (1,0) [0|1] "" DebugTool
+ SG_ CurrentRaw : 16|16@1+ (1,0) [0|65535] "" DebugTool
+ SG_ Current : 32|32@1- (1,0) [-2147483648|2147483647] "mA" DebugTool
+
+BO_ 2161246272 VCU_DebugDRSPWM: 3 VCU
+ SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Duty : 8|16@1+ (1,0) [0|65535] "permille" DebugTool
+
+CM_ "Generated for VCU board ID 0; all message IDs are extended.";
+CM_ BO_ 2161115136 "Configure or stop VCU debug telemetry.";
+VAL_ 2161115136 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
+CM_ SG_ 2161115136 GroupMask "Bit mask: bit 0 digital, 1 analog, 2 converted, 3 eFuse, 4 PWM. Zero selects all groups.";
+CM_ SG_ 2161115136 Token "Echoed in VCU_DebugReply.";
+CM_ BO_ 2161180672 "Acknowledgement for VCU_DebugCommand.";
+VAL_ 2161180672 Result 0 "OK" 1 "BadLength" 2 "BadMode" 3 "BadGroupMask" 4 "BadPeriod" 5 "NotInitialized" ;
+VAL_ 2161180672 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
+CM_ BO_ 2161246208 "First frame in each debug snapshot.";
+VAL_ 2161246208 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
+VAL_ 2161246256 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;
+VAL_ 2161246256 Command 0 "Off" 1 "On" ;
+VAL_ 2161246256 OutputEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246256 DiagnosticEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246256 FaultLatched 0 "NoFault" 1 "Fault" ;
+VAL_ 2161246256 CurrentConfigValid 0 "Invalid" 1 "Valid" ;
+CM_ SG_ 2161246256 CurrentRaw "Raw ADC count.";
+VAL_ 2161246257 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;
+VAL_ 2161246257 Command 0 "Off" 1 "On" ;
+VAL_ 2161246257 OutputEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246257 DiagnosticEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246257 FaultLatched 0 "NoFault" 1 "Fault" ;
+VAL_ 2161246257 CurrentConfigValid 0 "Invalid" 1 "Valid" ;
+CM_ SG_ 2161246257 CurrentRaw "Raw ADC count.";
+VAL_ 2161246258 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;
+VAL_ 2161246258 Command 0 "Off" 1 "On" ;
+VAL_ 2161246258 OutputEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246258 DiagnosticEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246258 FaultLatched 0 "NoFault" 1 "Fault" ;
+VAL_ 2161246258 CurrentConfigValid 0 "Invalid" 1 "Valid" ;
+CM_ SG_ 2161246258 CurrentRaw "Raw ADC count.";
+VAL_ 2161246259 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;
+VAL_ 2161246259 Command 0 "Off" 1 "On" ;
+VAL_ 2161246259 OutputEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246259 DiagnosticEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246259 FaultLatched 0 "NoFault" 1 "Fault" ;
+VAL_ 2161246259 CurrentConfigValid 0 "Invalid" 1 "Valid" ;
+CM_ SG_ 2161246259 CurrentRaw "Raw ADC count.";
+VAL_ 2161246260 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;
+VAL_ 2161246260 Command 0 "Off" 1 "On" ;
+VAL_ 2161246260 OutputEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246260 DiagnosticEnabled 0 "Disabled" 1 "Enabled" ;
+VAL_ 2161246260 FaultLatched 0 "NoFault" 1 "Fault" ;
+VAL_ 2161246260 CurrentConfigValid 0 "Invalid" 1 "Valid" ;
+CM_ SG_ 2161246260 CurrentRaw "Raw ADC count.";

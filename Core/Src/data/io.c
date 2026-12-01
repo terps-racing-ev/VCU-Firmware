@@ -9,7 +9,8 @@ static HAL_StatusTypeDef _IO_ConvertRawCurrent(
     uint32_t vref_mv,
     int32_t zero_current_mv,
     uint32_t sensitivity_uv_per_ma,
-    int32_t *current_ma);
+    int32_t *current_ma
+);
 
 EFuse batt_fans_L_efuse = {0};
 EFuse batt_fans_R_efuse = {0};
@@ -47,78 +48,46 @@ Current lv_current = {0};
 AnalogIO hv_current_raw = {0};
 Current hv_current = {0};
 
-HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio, const char* mutex_name) {
-    if (dio == NULL || mutex_name == NULL) return HAL_ERROR;
+HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio) {
+    if (dio == NULL) return HAL_ERROR;
 
-    const osMutexAttr_t dio_mutex_attr = {
-        .name = mutex_name
-    };
-
-    dio->mutex = osMutexNew(&dio_mutex_attr);
-    if (dio->mutex == NULL) return HAL_ERROR;
-
-    dio-> value = 0;
-    dio->last_updated = 0;
+    atomic_init(&dio->value, 0U);
+    atomic_init(&dio->last_updated, 0U);
 
     return HAL_OK;
 }
-HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio, const char* mutex_name) {
-    if (aio == NULL || mutex_name == NULL) {
+HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio) {
+    if (aio == NULL) {
         return HAL_ERROR;
     }
 
-    const osMutexAttr_t aio_mutex_attr = {
-        .name = mutex_name
-    };
-
-    aio->mutex = osMutexNew(&aio_mutex_attr);
-    if (aio->mutex == NULL) {
-        return HAL_ERROR;
-    }
-
-    aio-> value = 0;
-    aio->last_updated = 0;
+    atomic_init(&aio->value, 0U);
+    atomic_init(&aio->last_updated, 0U);
 
     return HAL_OK;
 }
 
-HAL_StatusTypeDef IO_InitCurrent(Current *current, const char *mutex_name)
+HAL_StatusTypeDef IO_InitCurrent(Current *current)
 {
-    if (current == NULL || mutex_name == NULL) {
-        return HAL_ERROR;
-    }
-
-    const osMutexAttr_t current_mutex_attr = {
-        .name = mutex_name
-    };
-
-    current->mutex = osMutexNew(&current_mutex_attr);
-    if (current->mutex == NULL) {
+    if (current == NULL) {
         return HAL_ERROR;
     }
 
     MovingAverage_Init(&current->ma, MA_WINDOW_SIZE);
-    current->value = 0;
-    current->last_updated = 0U;
+    atomic_init(&current->value, 0U);
+    atomic_init(&current->last_updated, 0U);
 
     return HAL_OK;
 }
 
-HAL_StatusTypeDef IO_InitVSense(VSense_t* v, const char* mutex_name) {
-    if (v == NULL || mutex_name == NULL) {
+HAL_StatusTypeDef IO_InitVSense(VSense_t* v) {
+    if (v == NULL) {
         return HAL_ERROR;
     }
 
-    const osMutexAttr_t vsense_mutex_attr = {
-        .name = mutex_name
-    };
-
-    v->mutex = osMutexNew(&vsense_mutex_attr);
-    if (v->mutex == NULL) return HAL_ERROR;
-
     MovingAverage_Init(&v->ma, MA_WINDOW_SIZE*10);
-    v->value = 0;
-    v->last_updated = 0;
+    atomic_init(&v->value, 0U);
+    atomic_init(&v->last_updated, 0U);
 
     return HAL_OK;
 }
@@ -530,77 +499,55 @@ static HAL_StatusTypeDef _IO_ConvertRawCurrent(
 }
 
 bool IO_GetDigitalIO(DigitalIO *dio){
-    bool val;
-
-    osMutexAcquire(dio->mutex, osWaitForever);
-    val = dio->value;
-    osMutexRelease(dio->mutex);
-
-    return val;
+    return atomic_load_explicit(&dio->value, memory_order_relaxed) != 0U;
 }
 
 uint16_t IO_GetAnalogIO(AnalogIO *aio) {
-    uint16_t val;
-
-    osMutexAcquire(aio->mutex, osWaitForever);
-    val = aio->value;
-    osMutexRelease(aio->mutex);
-
-    return val;
+    return (uint16_t)atomic_load_explicit(
+        &aio->value,
+        memory_order_relaxed);
 }
 
 int32_t IO_GetCurrent(Current *c) {
-    int32_t curr;
-
-    osMutexAcquire(c->mutex, osWaitForever);
-    curr = c->value;
-    osMutexRelease(c->mutex);
-
-    return curr;
+    return (int32_t)atomic_load_explicit(
+        &c->value,
+        memory_order_relaxed);
 }
 
 uint32_t IO_GetVSense(VSense_t *v) {
-    uint32_t val;
-
-    osMutexAcquire(v->mutex, osWaitForever);
-    val = v->value;
-    osMutexRelease(v->mutex);
-
-    return val;
+    return atomic_load_explicit(&v->value, memory_order_relaxed);
 }
 
 void IO_SetDigitalIO(DigitalIO *dio, bool value) {
     uint32_t now = osKernelGetTickCount();
 
-    osMutexAcquire(dio->mutex, osWaitForever);
-    dio->value = value;
-    dio->last_updated = now;
-    osMutexRelease(dio->mutex);
+    atomic_store_explicit(
+        &dio->value,
+        value ? 1U : 0U,
+        memory_order_relaxed);
+    atomic_store_explicit(&dio->last_updated, now, memory_order_relaxed);
 }
 
 void IO_SetAnalogIO(AnalogIO *aio, uint16_t value) {
     uint32_t now = osKernelGetTickCount();
 
-    osMutexAcquire(aio->mutex, osWaitForever);
-    aio->value = value;
-    aio->last_updated = now;
-    osMutexRelease(aio->mutex);
+    atomic_store_explicit(&aio->value, value, memory_order_relaxed);
+    atomic_store_explicit(&aio->last_updated, now, memory_order_relaxed);
 }
 
 void IO_SetCurrent(Current *c, int32_t value) {
     uint32_t now = osKernelGetTickCount();
 
-    osMutexAcquire(c->mutex, osWaitForever);
-    c->value = value;
-    c->last_updated = now;
-    osMutexRelease(c->mutex);
+    atomic_store_explicit(
+        &c->value,
+        (uint32_t)value,
+        memory_order_relaxed);
+    atomic_store_explicit(&c->last_updated, now, memory_order_relaxed);
 }
 
 void IO_SetVSense(VSense_t *v, uint32_t value) {
     uint32_t now = osKernelGetTickCount();
 
-    osMutexAcquire(v->mutex, osWaitForever);
-    v->value = value;
-    v->last_updated = now;
-    osMutexRelease(v->mutex);
+    atomic_store_explicit(&v->value, value, memory_order_relaxed);
+    atomic_store_explicit(&v->last_updated, now, memory_order_relaxed);
 }

@@ -4,6 +4,7 @@
 #include "stm32f4xx_hal.h"
 #include "moving_average.h"
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <time.h>
 
@@ -13,9 +14,8 @@
  * @brief Structure for digital I/O with thread-safe access
  */
 typedef struct {
-    osMutexId_t mutex;          /**< Mutex for thread-safe access */
-    bool value;                 /**< Current digital value */
-    uint32_t last_updated;      /**< Timestamp of last update (ms) */
+    _Atomic uint32_t value;         /**< Current digital value (0 or 1) */
+    _Atomic uint32_t last_updated;  /**< Timestamp of last update (ms) */
 } DigitalIO;
 
 /**
@@ -23,23 +23,20 @@ typedef struct {
  * @brief Structure for analog I/O with thread-safe access
  */
 typedef struct {
-    osMutexId_t mutex;          /**< Mutex for thread-safe access */
-    uint16_t value;             /**< Current analog value */
-    uint32_t last_updated;      /**< Timestamp of last update (ms) */
+    _Atomic uint32_t value;         /**< Current analog value */
+    _Atomic uint32_t last_updated;  /**< Timestamp of last update (ms) */
 } AnalogIO;
 
 typedef struct {
-    osMutexId_t mutex;          /**< Mutex for thread-safe access */
     MovingAverage_Data_t ma;    /**< Moving average for filtering */
-    int32_t value;              /**< Filtered current in mA */
-    uint32_t last_updated;
+    _Atomic uint32_t value;     /**< Filtered current in mA, stored as int32_t bits */
+    _Atomic uint32_t last_updated;
 } Current;
 
 typedef struct {
-    osMutexId_t mutex;          /**< Mutex for thread-safe access */
     MovingAverage_Data_t ma;    /**< Moving average for filtering */
-    uint32_t value;             /**< Filtered voltage in mV */
-    uint32_t last_updated;
+    _Atomic uint32_t value;     /**< Filtered voltage in mV */
+    _Atomic uint32_t last_updated;
 } VSense_t;
 
 //Bascially useless until DEN algorithm is implemented, but potential errors that could be seen
@@ -117,10 +114,10 @@ typedef struct {
 } EFuseSnapshot;
 
 // Initializers, Setters and getters for IO/temps
-HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio, const char* mutex_name);
-HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio, const char* mutex_name);
-HAL_StatusTypeDef IO_InitCurrent(Current* current, const char* mutex_name);
-HAL_StatusTypeDef IO_InitVSense(VSense_t* v, const char* mutex_name);
+HAL_StatusTypeDef IO_InitDigitalIO(DigitalIO* dio);
+HAL_StatusTypeDef IO_InitAnalogIO(AnalogIO* aio);
+HAL_StatusTypeDef IO_InitCurrent(Current* current);
+HAL_StatusTypeDef IO_InitVSense(VSense_t* v);
 HAL_StatusTypeDef IO_InitEFuse(EFuse* efuse, const char* mutex_name, GPIO_TypeDef *in_port, uint16_t in_pin, GPIO_TypeDef *den_port, uint16_t den_pin, ADC_HandleTypeDef *adc, uint32_t is_channel);
 HAL_StatusTypeDef IO_ConfigureEFuseCurrent(EFuse *efuse, int32_t zero_current_mv, uint32_t sensitivity_uv_per_ma, int32_t open_load_ma, int32_t over_current_ma, int32_t short_circuit_ma);
 HAL_StatusTypeDef IO_ConfigureEFuseFaultResponses(EFuse *efuse, EFuseFaultResponse open_load, EFuseFaultResponse over_current, EFuseFaultResponse short_circuit, EFuseFaultResponse diagnostic_error, EFuseFaultResponse stale);
@@ -129,9 +126,7 @@ uint16_t IO_GetAnalogIO(AnalogIO *aio);
 int32_t IO_GetCurrent(Current *c);
 uint32_t IO_GetVSense(VSense_t *v);
 EFuseStatus IO_GetEFuseStatus(EFuse *efuse);
-HAL_StatusTypeDef IO_GetEFuseSnapshot(
-    EFuse *efuse,
-    EFuseSnapshot *snapshot);
+HAL_StatusTypeDef IO_GetEFuseSnapshot(EFuse *efuse, EFuseSnapshot *snapshot);
 void IO_SetDigitalIO(DigitalIO *dio, bool value);
 void IO_SetAnalogIO(AnalogIO *aio, uint16_t value);
 void IO_SetCurrent(Current *c, int32_t value);
