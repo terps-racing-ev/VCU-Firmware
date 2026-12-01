@@ -1,5 +1,5 @@
 # ID of board this is for
-board_id: 0
+board_id: 1
 
 # CAN ID to reset a board
 reset_msg_can_id: 0
