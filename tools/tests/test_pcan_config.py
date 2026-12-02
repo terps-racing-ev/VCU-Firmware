@@ -57,15 +57,12 @@ class SchemaTests(unittest.TestCase):
 
     def test_root_config_loads_all_values(self):
         schema = load_config(DEFAULT_CONFIG)
-        self.assertEqual(schema.board_id, 0)
-        self.assertEqual([value.address for value in schema.values], [0, 1, 2, 3])
-        self.assertEqual(schema.values[1].max_value, 255)
+        self.assertEqual([value.address for value in schema.values], [0, 1, 2, 3, 4])
+        self.assertEqual(schema.values[1].max_value, 1000)
 
     def test_invalid_schema_rejected_before_can(self):
         original = json.loads(DEFAULT_CONFIG.read_text())
         mutations = [
-            lambda d: d.update(board_id=True),
-            lambda d: d.update(board_id=256),
             lambda d: d.update(values=[]),
             lambda d: d["values"].append(d["values"][0]),
             lambda d: d["values"][0].update(address=256),
@@ -179,7 +176,7 @@ class GuiTests(unittest.TestCase):
         self.root = tk.Tk()
         self.root.withdraw()
         args = argparse.Namespace(config=DEFAULT_CONFIG, channel="PCAN_USBBUS1",
-                                  bitrate=500000, board_id=None)
+                                  bitrate=500000, board_id=0)
         self.gui = ConfigGui(self.root, load_config(DEFAULT_CONFIG), args)
         self.bus = ScriptedBus()
         self.bus_patch = patch("pcan_config.can.Bus", return_value=self.bus)
@@ -228,21 +225,22 @@ class GuiTests(unittest.TestCase):
         self.bus.responses.extend([
             [reply(0, 0, [0, 0, 0])], [reply(0, 1, [0, 12, 0])],
             [reply(0, 2, [4, 0, 0])], [reply(0, 3, [0, 14, 0])],
+            [reply(0, 4, [0, 0, 0])],
         ])
         self.gui.read_all()
         self.finish()
-        self.assertEqual(len(self.bus.sent), 4)
+        self.assertEqual(len(self.bus.sent), 5)
         self.assertEqual(self.gui.rows[1]["actual"].get(), "12")
         self.assertEqual(self.gui.rows[1]["draft"].get(), "25")
         self.assertEqual(self.gui.rows[3]["draft"].get(), "14")
         self.assertEqual(self.gui.rows[2]["actual"].get(), "Unknown")
-        self.assertIn("3/4", self.gui.status.get())
+        self.assertIn("4/5", self.gui.status.get())
 
     def test_invalid_write_sends_nothing_and_valid_write_only_gets_ack(self):
         self.connect()
         setting = self.gui.schema.values[1]
         row = self.gui.rows[1]
-        for value in ("256", "-1", "1.5", ""):
+        for value in ("1001", "-1", "1.5", ""):
             row["draft"].set(value)
             self.gui.write_value(setting)
             self.assertFalse(self.bus.sent)

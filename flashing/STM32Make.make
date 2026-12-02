@@ -6,9 +6,8 @@
 # Generic Makefile (based on gcc)
 #
 # ChangeLog :
-#   2024-04-27 - Added env file inclusion. 
-#                Added way to overide: build directory, target name and optimisation.
-#                Added GCC_PATH by env file to not make the makefile machine dependent.
+#   Tool paths are supplied by the calling environment or make command line.
+#   Build directory, target name and optimisation can also be overridden.
 #                Currently folder structure in build directory is preserved
 #                Switching of debug/release build output folder now happens based on debug flag
 #   2017-02-10 - Several enhancements + project update mode
@@ -18,15 +17,9 @@
 ######################################
 # Environment Variables
 ######################################
-# Imports the environment file in which the compiler and other tooling is set
-# for the build machine.
-# This can also be used to overwrite some makefile variables
-file_exists = $(or $(and $(wildcard $(1)),1),0)
-ifeq ($(call file_exists,flashing/.stm32env),1)
-  include flashing/.stm32env
-else ifeq ($(call file_exists,.stm32env),1)
-  include .stm32env
-endif
+# Trevware supplies ARM_GCC_PATH and OPENOCD from local VS Code settings.
+# For standalone builds, supply these through the environment or make arguments.
+OPENOCD ?= openocd
 
 ######################################
 # Target
@@ -38,8 +31,7 @@ TARGET ?= VCU-Firmware
 #######################################
 # Build directories
 #######################################
-# Build path can be overwritten when calling make or setting the environment variable
-# in .stm32env
+# Build path can be overridden through the environment or make arguments.
 
 BUILD_DIRECTORY ?= build
 
@@ -153,8 +145,8 @@ POSTFIX = "
 PREFIX = "
 # The gcc compiler bin path can be defined in the make command via ARM_GCC_PATH variable (e.g.: make ARM_GCC_PATH=xxx)
 # or it can be added to the PATH environment variable.
-# By default the variable be used from the environment file: .stm32env.
-# if it is not defined
+# Trevware supplies ARM_GCC_PATH through the process environment.
+# When it is not defined, tools are resolved through PATH.
 
 ifdef ARM_GCC_PATH
     CC = $(PREFIX)$(ARM_GCC_PATH)/$(ARM_PREFIX)gcc$(POSTFIX)
@@ -164,9 +156,9 @@ ifdef ARM_GCC_PATH
     SZ = $(PREFIX)$(ARM_GCC_PATH)/$(ARM_PREFIX)size$(POSTFIX)
     DP = $(PREFIX)$(ARM_GCC_PATH)/$(ARM_PREFIX)objdump$(POSTFIX)
 else
-  CC ?= $(ARM_PREFIX)gcc
-  CXX ?= $(ARM_PREFIX)g++$
-  AS ?= $(ARM_PREFIX)gcc -x assembler-with-cpp
+  CC = $(ARM_PREFIX)gcc
+  CXX = $(ARM_PREFIX)g++
+  AS = $(ARM_PREFIX)gcc -x assembler-with-cpp
   CP ?= $(ARM_PREFIX)objcopy
   SZ ?= $(ARM_PREFIX)size
   DP ?= $(ARM_PREFIX)objdump
