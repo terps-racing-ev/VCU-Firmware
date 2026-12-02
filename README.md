@@ -20,7 +20,8 @@ Tools for debug help/etc are in `tools/`. These are mainly CAN scripts that inte
 
 ## Flashing
 
-`flashing/` contains all info relevant to flashing, and you should never have to touch this (auto-generated and owned by the trevware extension).
+Trevware manages the files it uses to flash the board in `flashing/`.
+Each CAN flash attempt that reaches the flasher writes a timestamped `flashing/can-flash-*.log`. Share the log from that attempt when debugging a transfer that stalls or exits early.
 
 ## Software required
 
