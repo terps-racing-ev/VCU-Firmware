@@ -5,15 +5,23 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* CAN IDs */
+/* ################# CAN IDs ###################*/
+/* ## Config Messages ##*/
+// CX             XX            XX
+//  ^ cmd/reply    ^ board ID    ^ vaddr
 #define CAN_CONFIG_CMD        0xC0
 #define CAN_CONFIG_REPLY      0xC1
 #define CAN_DEBUG_CMD         0xD0
 #define CAN_DEBUG_REPLY       0xD1
 #define CAN_DEBUG_DATA        0xD2
 
+/* ## Debug Messages ##*/
+// DX             XX            XX
+//  ^ cmd/msg     ^ board ID    ^ action/debug id
+#define CAN_DEBUG_CMD         0xD0
+#define CAN_DEBUG_MSG         0xD1
 
-
+/* ################# OTHER SHIT ###################*/
 
 typedef struct
 {
@@ -24,6 +32,7 @@ typedef struct
 
 /* CAN Statistics Structure */
 typedef struct {
+    osMutexId_t mutex;              // For cross-task writes
     uint32_t tx_success_count;      // Successfully transmitted messages
     uint32_t tx_error_count;        // Failed transmissions
     uint32_t tx_queue_full_count;   // Times TX queue was full
@@ -35,9 +44,13 @@ typedef struct {
     uint32_t rx_invalid_count;      // Invalid RX frames dropped
 } CAN_Statistics_t;
 
+extern CAN_Statistics_t ctrl_can_statistics;
+extern CAN_Statistics_t daq_can_statistics;
+
 typedef bool (*CAN_RxHandler)(const CAN_Message_t *message);
 
 osStatus_t CAN_SendCTRLMsg(const CAN_Message_t *message);
 osStatus_t CAN_SendDAQMsg(const CAN_Message_t *message);
+void CAN_ResetStatistics(CAN_Statistics_t *stats);
 
 #endif /* DATA_CAN_H */

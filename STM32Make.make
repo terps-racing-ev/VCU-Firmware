@@ -89,6 +89,7 @@ Core/Src/data/config.c \
 Core/Src/data/io.c \
 Core/Src/data/moving_average.c \
 Core/Src/drivers/bootloader.c \
+Core/Src/drivers/debug.c \
 Core/Src/managers/io_manager.c \
 Core/Src/managers/can_manager.c \
 Core/Src/managers/config_manager.c \
