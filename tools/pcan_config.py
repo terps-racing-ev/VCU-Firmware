@@ -2,7 +2,7 @@
 """Edit the root config.json's board settings over PEAK PCAN.
 
 Run: py tools/pcan_config.py
-Requires python-can, Tkinter, and the PEAK PCAN driver/PCAN-Basic package.
+Requires python-can, PyYAML, Tkinter, and the PEAK PCAN driver/PCAN-Basic package.
 Connecting never sends a config request. Reads and writes are explicit actions.
 """
 
@@ -20,6 +20,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import can
+import yaml
 
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config.json"
@@ -55,17 +56,20 @@ class ConfigValue:
     default_value: int
     min_value: int
     max_value: int
+    data_type: str = "uint16"
 
     def validate(self, value: int) -> int:
+        if self.data_type not in ("uint16", "bool"):
+            raise ValueError(f"{self.name}: data_type must be uint16 or bool.")
+        type_max = 1 if self.data_type == "bool" else 65535
         bounded(self.address, 0, 255, "Config address")
-        bounded(self.min_value, 0, 65535, "Minimum")
-        bounded(self.max_value, self.min_value, 65535, "Maximum")
+        bounded(self.min_value, 0, type_max, "Minimum")
+        bounded(self.max_value, self.min_value, type_max, "Maximum")
         return bounded(value, self.min_value, self.max_value, self.name)
 
 
 @dataclass(frozen=True)
 class ConfigSchema:
-    board_id: int
     values: tuple[ConfigValue, ...]
 
 
@@ -74,7 +78,6 @@ def load_config(path: Path) -> ConfigSchema:
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("Config must be a JSON object.")
-    board = bounded(data.get("board_id"), 0, 255, "board_id")
     rows = data.get("values")
     if not isinstance(rows, list) or not rows:
         raise ValueError("Config values must be a nonempty list.")
@@ -83,7 +86,7 @@ def load_config(path: Path) -> ConfigSchema:
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
             raise ValueError(f"values[{index}] must be an object.")
-        required = ("name", "address", "default_value", "min_value", "max_value")
+        required = ("name", "address", "data_type", "default_value", "min_value", "max_value")
         if any(key not in row for key in required):
             raise ValueError(f"values[{index}] requires {', '.join(required)}.")
         setting = ConfigValue(**{key: row[key] for key in required})
@@ -94,7 +97,15 @@ def load_config(path: Path) -> ConfigSchema:
             raise ValueError(f"Duplicate config address {setting.address}.")
         addresses.add(setting.address)
         values.append(setting)
-    return ConfigSchema(board, tuple(values))
+    return ConfigSchema(tuple(values))
+
+
+def load_board_id(path: Path) -> int:
+    """Read the target board ID from Trevware's project settings."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("Project settings must be a YAML mapping.")
+    return bounded(data.get("board_id"), 0, 255, "board_id")
 
 
 class Cancelled(Exception):
@@ -176,7 +187,7 @@ class ConfigGui:
         connection.pack(fill="x")
         self.channel = tk.StringVar(value=args.channel)
         self.bitrate = tk.StringVar(value=str(args.bitrate))
-        self.board = tk.StringVar(value=str(schema.board_id) if args.board_id is None else args.board_id)
+        self.board = tk.StringVar(value=str(args.board_id))
         for label, variable, width in (("PCAN channel", self.channel, 19),
                                        ("Bitrate", self.bitrate, 10), ("Board ID", self.board, 8)):
             ttk.Label(connection, text=label).pack(side="left", padx=(0, 5))
@@ -420,14 +431,23 @@ class ConfigGui:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--project-config", type=Path, help="Defaults to trevware.config.yaml beside --config")
     parser.add_argument("--channel", default="PCAN_USBBUS1")
     parser.add_argument("--bitrate", type=int, default=500_000)
-    parser.add_argument("--board-id", help="Override config.json board_id (decimal or 0x hex)")
+    parser.add_argument("--board-id", help="Override the project board_id (decimal or 0x hex)")
     args = parser.parse_args()
     try:
         schema = load_config(args.config)
     except (OSError, ValueError, TypeError) as exc:
         parser.error(f"Cannot load {args.config}: {exc}")
+    project_config = args.project_config or args.config.with_name("trevware.config.yaml")
+    try:
+        if args.board_id is None:
+            args.board_id = load_board_id(project_config)
+        else:
+            args.board_id = bounded(integer(args.board_id), 0, 255, "Board ID")
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        parser.error(f"Cannot resolve the target board ID: {exc}")
     root = tk.Tk()
     ConfigGui(root, schema, args)
     root.mainloop()
