@@ -107,6 +107,18 @@ const osThreadAttr_t ConfigManager_attributes = {
   .stack_size = sizeof(ConfigManagerBuffer),
   .priority = (osPriority_t) osPriorityLow,
 };
+/* Definitions for DriveManager */
+osThreadId_t DriveManagerHandle;
+uint32_t DriveManagerBuffer[ 128 ];
+osStaticThreadDef_t DriveManagerControlBlock;
+const osThreadAttr_t DriveManager_attributes = {
+  .name = "DriveManager",
+  .cb_mem = &DriveManagerControlBlock,
+  .cb_size = sizeof(DriveManagerControlBlock),
+  .stack_mem = &DriveManagerBuffer[0],
+  .stack_size = sizeof(DriveManagerBuffer),
+  .priority = (osPriority_t) osPriorityNormal,
+};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -123,6 +135,7 @@ extern void IO_Manager_Task(void *argument);
 extern void CTRL_CAN_Manager_Task(void *argument);
 extern void DAQ_CAN_Manager_Task(void *argument);
 extern void Config_Manager_Task(void *argument);
+extern void Drive_Manager_Task(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -203,6 +216,9 @@ int main(void)
 
   /* creation of ConfigManager */
   ConfigManagerHandle = osThreadNew(Config_Manager_Task, NULL, &ConfigManager_attributes);
+
+  /* creation of DriveManager */
+  DriveManagerHandle = osThreadNew(Drive_Manager_Task, NULL, &DriveManager_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   if (CTRL_CAN_ManagerInit() != HAL_OK) {
