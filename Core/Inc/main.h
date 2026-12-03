@@ -61,6 +61,8 @@ void Error_Handler(void);
 #define LD1_GPIO_Port GPIOC
 #define LD2_Pin GPIO_PIN_14
 #define LD2_GPIO_Port GPIOC
+#define LD3_Pin GPIO_PIN_15
+#define LD3_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
 

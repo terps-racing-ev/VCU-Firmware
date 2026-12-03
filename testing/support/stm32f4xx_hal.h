@@ -51,6 +51,16 @@ HAL_StatusTypeDef HAL_CAN_GetRxMessage(CAN_HandleTypeDef *hcan, uint32_t fifo,
 extern void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan);
 extern void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan);
 
+typedef struct { uint32_t reserved; } GPIO_TypeDef;
+extern GPIO_TypeDef Test_GPIOC;
+#define GPIOC (&Test_GPIOC)
+#define GPIO_PIN_13 ((uint16_t)0x2000U)
+#define GPIO_PIN_14 ((uint16_t)0x4000U)
+#define GPIO_PIN_15 ((uint16_t)0x8000U)
+typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET = 1 } GPIO_PinState;
+
+void HAL_GPIO_WritePin(GPIO_TypeDef *GPIOx, uint16_t GPIO_Pin, GPIO_PinState PinState);
+
 typedef struct { volatile uint32_t ACR; } FLASH_TypeDef;
 extern FLASH_TypeDef Test_FLASH;
 #define FLASH (&Test_FLASH)
