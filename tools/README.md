@@ -54,6 +54,25 @@ Run the hardware-free schema, CAN protocol, and Tkinter lifecycle checks with:
 py -m unittest discover -s tools/tests -p test_pcan_config.py -v
 ```
 
+# CM200DZ inverter EEPROM viewer
+
+`pcan_inverter_eeprom.py` reads every CM200DZ EEPROM parameter (manual
+appendix A, the same list as `Core/Src/drivers/cm200dz.c`) and shows it grouped
+by section with the scaled value, raw value and manual range. It is read-only:
+it only sends `0x0C1` frames with byte 2 = 0 (read) and matches the `0x0C2`
+response by address. It opens the adapter through the `trev-cantools` driver,
+so PCAN, CANable and SocketCAN all work.
+
+```bash
+flashing/trev-cantools/.venv/bin/python tools/pcan_inverter_eeprom.py
+flashing/trev-cantools/.venv/bin/python tools/pcan_inverter_eeprom.py --adapter pcan --channel PCAN_USBBUS1
+```
+
+Click **Connect**, then **Read all**. Each parameter gets a 0.5 s timeout and
+one retry. Rows that time out, that the inverter doesn't recognize, or whose
+value falls outside the manual range are shown in red. The tool assumes the
+inverter's CAN ID offset is 0, as the VCU firmware does.
+
 # PCAN ADC monitor
 
 `pcan_adc_monitor.py` shows the CAN1 ADC voltage as a live number and scrolling
