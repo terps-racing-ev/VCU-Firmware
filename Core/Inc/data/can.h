@@ -17,6 +17,14 @@
 #define CAN_DEBUG_CMD         0xD0
 #define CAN_DEBUG_MSG         0xD1
 
+/* ## Drive Messages ##*/
+// E0             XX            XX
+//  ^ drive msg   ^ board ID    ^ drive msg id
+#define CAN_DRIVE_MSG         0xE0
+
+#define DRIVE_MSG_HEARTBEAT   0x00  // u32 loop count, u16 loop delay ms (LE)
+#define DRIVE_MSG_UPTIME      0x01  // u32 uptime ms (LE)
+
 /* ################# OTHER SHIT ###################*/
 
 typedef struct
@@ -24,6 +32,7 @@ typedef struct
   uint32_t id;
   uint8_t length;
   uint8_t data[8];
+  bool is_standard;
 } CAN_Message_t;
 
 /* CAN Statistics Structure */

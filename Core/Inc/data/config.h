@@ -13,6 +13,7 @@
 #define CONFIG_DAQ_CAN_MANAGER_DELAY_MS     2
 #define CONFIG_CONFIG_MANAGER_DELAY_MS      3
 #define CONFIG_DEBUG_MODE                   4
+#define CONFIG_DRIVE_MANAGER_DELAY_MS       5
 
 /* ############ OTHER SHIT ############## */
 

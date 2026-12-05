@@ -17,12 +17,6 @@ extern osMessageQueueId_t DAQ_CAN_RxQueueHandle;
 extern osMessageQueueId_t CTRL_CAN_TxQueueHandle;
 extern osMessageQueueId_t DAQ_CAN_TxQueueHandle;
 
-static const CAN_RxHandler CAN_RxHandlers[] = {
-    Config_RxHandler,
-    Debug_RxHandler
-};
-#define CAN_RxHandlers_Size (sizeof(CAN_RxHandlers)/sizeof(CAN_RxHandler))
-
 HAL_StatusTypeDef CTRL_CAN_ManagerInit(void);
 HAL_StatusTypeDef DAQ_CAN_ManagerInit(void);
 void CTRL_CAN_Manager_Task(void *argument);

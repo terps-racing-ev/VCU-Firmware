@@ -26,6 +26,7 @@
 #include <string.h>
 #include "managers/can_manager.h"
 #include "managers/config_manager.h"
+#include "managers/drive_manager.h"
 #include "managers/io_manager.h"
 
 /* USER CODE END Includes */
@@ -231,6 +232,9 @@ int main(void)
     Error_Handler();
   }
   if (Config_Manager_Init() != HAL_OK) {
+    Error_Handler();
+  }
+  if (Drive_Manager_Init() != HAL_OK) {
     Error_Handler();
   }
   /* USER CODE END RTOS_THREADS */

@@ -1,3 +1,6 @@
 [submodule "flashing/trev-cantools"]
 	path = flashing/trev-cantools
 	url = https://github.com/terps-racing-ev/trev-cantools
+[submodule "testing/cmock"]
+	path = testing/cmock
+	url = https://github.com/ThrowTheSwitch/CMock.git

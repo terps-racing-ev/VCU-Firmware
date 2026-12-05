@@ -6,6 +6,8 @@
 #include "Mockconfig.h"
 #include "Mockcan.h"
 #include "Mockconfig_manager.h"
+#include "Mockdebug.h"
+#include "Mockdrive_manager.h"
 
 void setUp(void) {
 }

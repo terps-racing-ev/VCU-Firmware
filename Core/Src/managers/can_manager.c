@@ -1,6 +1,7 @@
 #include "cmsis_os.h"
 #include "data/can.h"
 #include "managers/can_manager.h"
+#include "managers/drive_manager.h"
 #include "main.h"
 #include "config.h"
 
@@ -14,6 +15,13 @@ osMessageQueueId_t DAQ_CAN_RxQueueHandle;
 osMessageQueueId_t CTRL_CAN_TxQueueHandle;
 osMessageQueueId_t DAQ_CAN_TxQueueHandle;
 
+static const CAN_RxHandler CAN_RxHandlers[] = {
+  Config_RxHandler,
+  Debug_RxHandler,
+  Drive_RxHandler,
+};
+#define CAN_RxHandlers_Size (sizeof(CAN_RxHandlers) / sizeof(CAN_RxHandlers[0]))
+
 HAL_StatusTypeDef CTRL_CAN_ManagerInit(void)
 {
   CTRL_CAN_RxQueueHandle = osMessageQueueNew(CAN_RX_QUEUE_LENGTH, sizeof(CAN_Message_t), NULL);
@@ -24,17 +32,16 @@ HAL_StatusTypeDef CTRL_CAN_ManagerInit(void)
   }
 
   // Configure CAN filter BEFORE starting CAN
-  // Accept all extended CAN IDs (for debugging)
+  // Accept standard and extended IDs on CTRL CAN.
   CAN_FilterTypeDef filterConfig;
   filterConfig.FilterBank = 0;
   filterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
   filterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
 
-  // Accept all extended IDs: ID=0, Mask=0 means "don't care about any bits"
   filterConfig.FilterIdHigh = 0x0000;
-  filterConfig.FilterIdLow = 0x0004;   // Only IDE bit set (extended ID)
-  filterConfig.FilterMaskIdHigh = 0x0000;  // Don't care about any ID bits
-  filterConfig.FilterMaskIdLow = 0x0004;   // But we DO care about IDE bit (only extended)
+  filterConfig.FilterIdLow = 0x0000;
+  filterConfig.FilterMaskIdHigh = 0x0000;
+  filterConfig.FilterMaskIdLow = 0x0000;
   
   filterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;
   filterConfig.FilterActivation = ENABLE;
@@ -134,7 +141,7 @@ void CTRL_CAN_Manager_Task(void *argument)
     while (osMessageQueueGet(CTRL_CAN_RxQueueHandle, &message, NULL, 0U) == osOK)
     { 
       // Send to each of the msg handlers
-      for (int i = 0; i < CAN_RxHandlers_Size; i++) {
+      for (size_t i = 0; i < CAN_RxHandlers_Size; i++) {
         CAN_RxHandlers[i](&message);
       }
     }
@@ -190,7 +197,7 @@ void DAQ_CAN_Manager_Task(void *argument)
     while (osMessageQueueGet(DAQ_CAN_RxQueueHandle, &message, NULL, 0U) == osOK)
     { 
       // Send to each of the msg handlers
-      for (int i = 0; i < CAN_RxHandlers_Size; i++) {
+      for (size_t i = 0; i < CAN_RxHandlers_Size; i++) {
         CAN_RxHandlers[i](&message);
       }
     }
@@ -228,7 +235,12 @@ static void CAN_ManagerReceiveMessages(CAN_HandleTypeDef *hcan, uint32_t fifo)
       return;
     }
 
-    message.id = (header.IDE == CAN_ID_EXT) ? header.ExtId : header.StdId;
+    message.is_standard = header.IDE == CAN_ID_STD;
+    if (message.is_standard && header.RTR != CAN_RTR_DATA)
+    {
+      continue;
+    }
+    message.id = message.is_standard ? header.StdId : header.ExtId;
     message.length = (uint8_t)header.DLC;
 
     // TODO: this drops when queue is full, get CAN statistics pls

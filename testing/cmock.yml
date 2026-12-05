@@ -10,6 +10,7 @@
     - <stdint.h>
   :treat_as:
     osMessageQueueId_t: PTR
+    osMutexId_t: PTR
     osStatus_t: INT
     HAL_StatusTypeDef: INT
     EEPROM_StatusTypeDef: INT

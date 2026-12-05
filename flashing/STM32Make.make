@@ -80,12 +80,14 @@ C_SOURCES =  \
 Core/Src/data/can.c \
 Core/Src/data/config.c \
 Core/Src/drivers/bootloader.c \
+Core/Src/drivers/cm200dz.c \
 Core/Src/drivers/debug.c \
 Core/Src/drivers/eeprom.c \
 Core/Src/freertos.c \
 Core/Src/main.c \
 Core/Src/managers/can_manager.c \
 Core/Src/managers/config_manager.c \
+Core/Src/managers/drive_manager.c \
 Core/Src/managers/io_manager.c \
 Core/Src/stm32f4xx_hal_msp.c \
 Core/Src/stm32f4xx_hal_timebase_tim.c \

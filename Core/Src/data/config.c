@@ -12,6 +12,7 @@ const Config_Value_t Config_Values[] = {
     {CONFIG_DAQ_CAN_MANAGER_DELAY_MS,   10,     1,  1000},
     {CONFIG_CONFIG_MANAGER_DELAY_MS,    10,     1,  1000},
     {CONFIG_DEBUG_MODE,                  0,     0,     1},
+    {CONFIG_DRIVE_MANAGER_DELAY_MS,     10,     1,  1000},
 
 };
 const uint8_t Config_Values_Size = (uint8_t)(sizeof(Config_Values)/sizeof(Config_Value_t));

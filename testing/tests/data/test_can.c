@@ -3,6 +3,7 @@
 #include "data/can.h"
 #include "Mockcmsis_os.h"
 #include "Mockconfig_manager.h"
+#include "Mockdebug.h"
 
 void setUp(void) {
 }
