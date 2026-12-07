@@ -1,9 +1,8 @@
 #include "data/config.h"
 #include "drivers/bootloader.h"
-#include "cmsis_os.h"
+#include <stddef.h>
 
 uint8_t board_id;
-static osMutexId_t config_mutex;
 
 const Config_Value_t Config_Values[] = {
     // ID                            Default   Min   Max
@@ -17,24 +16,17 @@ const Config_Value_t Config_Values[] = {
 const uint8_t Config_Values_Size = (uint8_t)(sizeof(Config_Values)/sizeof(Config_Value_t));
 
 /**
- * Create the config mutex, initialize EEPROM, and read the board ID.
+ * Initialize EEPROM and read the board ID.
  */
 EEPROM_StatusTypeDef Config_Init(void)
 {
-    osMutexId_t mutex = osMutexNew(NULL);
-    if (mutex == NULL) {
-        return EEPROM_NOT_INITIALIZED;
-    }
-
     EEPROM_StatusTypeDef status = EEPROM_Init();
     if (status != EEPROM_OK) {
-        osMutexDelete(mutex);
         return status;
     }
 
     // Only time bootloader memory is read
     board_id = Bootloader_ReadBoardId();
-    config_mutex = mutex;
     return EEPROM_OK;
 }
 
@@ -46,11 +38,7 @@ EEPROM_StatusTypeDef Config_ReadVariable(uint8_t virtualAddress, uint16_t *value
     if (value == NULL) {
         return EEPROM_INVALID_ARGUMENT;
     }
-    if (config_mutex == NULL || osMutexAcquire(config_mutex, osWaitForever) != osOK) {
-        return EEPROM_NOT_INITIALIZED;
-    }
     EEPROM_StatusTypeDef status = EEPROM_ReadVariable(virtualAddress, value);
-    osMutexRelease(config_mutex);
     if (status != EEPROM_NOT_FOUND) {
         return status;
     }
@@ -74,14 +62,8 @@ EEPROM_StatusTypeDef Config_WriteVariable(uint8_t virtualAddress, uint16_t value
         if (Config_Values[i].virtual_address == virtualAddress) {
             if (Config_Values[i].min_value > value || Config_Values[i].max_value < value) {
                 return EEPROM_INVALID_ARGUMENT;
-            } else {
-                if (config_mutex == NULL || osMutexAcquire(config_mutex, osWaitForever) != osOK) {
-                    return EEPROM_NOT_INITIALIZED;
-                }
-                EEPROM_StatusTypeDef status = EEPROM_WriteVariable(virtualAddress, value);
-                osMutexRelease(config_mutex);
-                return status;
             }
+            return EEPROM_WriteVariable(virtualAddress, value);
         }
     }
 

@@ -1,5 +1,7 @@
 #include "drivers/eeprom.h"
 #include "stm32f4xx_hal.h"
+#include <limits.h>
+#include <stdatomic.h>
 
 #define EEPROM_PAGE_SIZE 0x20000U
 #define EEPROM_PAGE_0_ADDRESS 0x080A0000U
@@ -9,6 +11,10 @@
 #define EEPROM_MAGIC 0x45455032U
 #define EEPROM_ERASED 0xFFFFFFFFU
 #define EEPROM_COMMITTED 0U
+#define EEPROM_VALUE_PRESENT 0x10000U
+
+_Static_assert(ATOMIC_INT_LOCK_FREE == 2 && UINT32_MAX == UINT_MAX,
+               "EEPROM cache requires lock-free 32-bit unsigned int atomics");
 
 /* Existing STM32 linker symbols; no EEPROM linker section is required. */
 extern uint8_t _sidata;
@@ -25,11 +31,12 @@ static const uint32_t EEPROM_PageSectors[2] = {
   FLASH_SECTOR_9, FLASH_SECTOR_10
 };
 
-static uint16_t EEPROM_Values[EEPROM_VARIABLE_COUNT];
-static uint8_t EEPROM_Present[EEPROM_VARIABLE_COUNT];
+/* Bit 16 marks a present value, leaving all 16-bit values available. */
+static atomic_uint EEPROM_Values[EEPROM_VARIABLE_COUNT];
+static atomic_flag EEPROM_WriteInProgress = ATOMIC_FLAG_INIT;
 static uint32_t EEPROM_ActivePage;
 static uint32_t EEPROM_NextAddress;
-static uint8_t EEPROM_Initialized;
+static atomic_uint EEPROM_Initialized;
 
 static uint32_t EEPROM_ReadWord(uint32_t address)
 {
@@ -136,7 +143,7 @@ static void EEPROM_LoadPage(void)
   EEPROM_NextAddress = start;
   for (uint32_t index = 0U; index < EEPROM_VARIABLE_COUNT; ++index)
   {
-    EEPROM_Present[index] = 0U;
+    atomic_store_explicit(&EEPROM_Values[index], 0U, memory_order_relaxed);
   }
 
   for (uint32_t address = start; address + EEPROM_RECORD_SIZE <= end;
@@ -157,8 +164,8 @@ static void EEPROM_LoadPage(void)
         (uint16_t)(tag >> 16U) == (uint16_t)~virtualAddress &&
         (uint16_t)(data >> 16U) == (uint16_t)~value)
     {
-      EEPROM_Values[virtualAddress] = value;
-      EEPROM_Present[virtualAddress] = 1U;
+      atomic_store_explicit(&EEPROM_Values[virtualAddress], EEPROM_VALUE_PRESENT | value,
+                            memory_order_relaxed);
     }
   }
 }
@@ -178,9 +185,10 @@ static HAL_StatusTypeDef EEPROM_TransferPage(uint16_t virtualAddress, uint16_t v
 
   for (uint32_t index = 0U; index < EEPROM_VARIABLE_COUNT; ++index)
   {
-    if (EEPROM_Present[index] != 0U && index != virtualAddress)
+    uint32_t entry = atomic_load_explicit(&EEPROM_Values[index], memory_order_relaxed);
+    if ((entry & EEPROM_VALUE_PRESENT) != 0U && index != virtualAddress)
     {
-      if (EEPROM_AppendRecord(address, (uint16_t)index, EEPROM_Values[index]) != HAL_OK)
+      if (EEPROM_AppendRecord(address, (uint16_t)index, (uint16_t)entry) != HAL_OK)
       {
         return HAL_ERROR;
       }
@@ -214,7 +222,7 @@ static HAL_StatusTypeDef EEPROM_UnlockFlash(void)
 
 EEPROM_StatusTypeDef EEPROM_Init(void)
 {
-  EEPROM_Initialized = 0U;
+  atomic_store_explicit(&EEPROM_Initialized, 0U, memory_order_release);
 
   // Check firmware/RAM data don't overlap
   uintptr_t imageEnd = (uintptr_t)&_sidata + ((uintptr_t)&_edata - (uintptr_t)&_sdata);
@@ -289,7 +297,7 @@ EEPROM_StatusTypeDef EEPROM_Init(void)
   }
 
   EEPROM_LoadPage();
-  EEPROM_Initialized = 1U;
+  atomic_store_explicit(&EEPROM_Initialized, 1U, memory_order_release);
   return EEPROM_OK;
 }
 
@@ -299,36 +307,35 @@ EEPROM_StatusTypeDef EEPROM_ReadVariable(uint16_t virtualAddress, uint16_t *valu
   {
     return EEPROM_INVALID_ARGUMENT;
   }
-  if (EEPROM_Initialized == 0U)
+  if (atomic_load_explicit(&EEPROM_Initialized, memory_order_acquire) == 0U)
   {
     return EEPROM_NOT_INITIALIZED;
   }
-  if (EEPROM_Present[virtualAddress] == 0U)
+  uint32_t entry = atomic_load_explicit(&EEPROM_Values[virtualAddress], memory_order_relaxed);
+  if ((entry & EEPROM_VALUE_PRESENT) == 0U)
   {
     return EEPROM_NOT_FOUND;
   }
 
-  *value = EEPROM_Values[virtualAddress];
+  *value = (uint16_t)entry;
   return EEPROM_OK;
 }
 
-EEPROM_StatusTypeDef EEPROM_WriteVariable(uint16_t virtualAddress, uint16_t value)
+/* Called with EEPROM_WriteInProgress held for the entire flash transaction. */
+static EEPROM_StatusTypeDef EEPROM_Write(uint16_t virtualAddress, uint16_t value)
 {
-  if (virtualAddress >= EEPROM_VARIABLE_COUNT)
-  {
-    return EEPROM_INVALID_ARGUMENT;
-  }
-  if (EEPROM_Initialized == 0U)
+  if (atomic_load_explicit(&EEPROM_Initialized, memory_order_acquire) == 0U)
   {
     return EEPROM_NOT_INITIALIZED;
   }
-  if (EEPROM_Present[virtualAddress] != 0U && EEPROM_Values[virtualAddress] == value)
+  if (atomic_load_explicit(&EEPROM_Values[virtualAddress], memory_order_relaxed) ==
+      (EEPROM_VALUE_PRESENT | value))
   {
     return EEPROM_OK;
   }
   if (EEPROM_UnlockFlash() != HAL_OK)
   {
-    EEPROM_Initialized = 0U;
+    atomic_store_explicit(&EEPROM_Initialized, 0U, memory_order_release);
     return EEPROM_FLASH_ERROR;
   }
 
@@ -347,11 +354,28 @@ EEPROM_StatusTypeDef EEPROM_WriteVariable(uint16_t virtualAddress, uint16_t valu
   HAL_StatusTypeDef lockStatus = HAL_FLASH_Lock();
   if (status != HAL_OK || lockStatus != HAL_OK)
   {
-    EEPROM_Initialized = 0U;
+    atomic_store_explicit(&EEPROM_Initialized, 0U, memory_order_release);
     return EEPROM_FLASH_ERROR;
   }
 
-  EEPROM_Values[virtualAddress] = value;
-  EEPROM_Present[virtualAddress] = 1U;
+  /* Publish only after the flash transaction has finished. */
+  atomic_store_explicit(&EEPROM_Values[virtualAddress], EEPROM_VALUE_PRESENT | value,
+                        memory_order_release);
   return EEPROM_OK;
+}
+
+EEPROM_StatusTypeDef EEPROM_WriteVariable(uint16_t virtualAddress, uint16_t value)
+{
+  if (virtualAddress >= EEPROM_VARIABLE_COUNT)
+  {
+    return EEPROM_INVALID_ARGUMENT;
+  }
+  if (atomic_flag_test_and_set_explicit(&EEPROM_WriteInProgress, memory_order_acquire))
+  {
+    return EEPROM_BUSY;
+  }
+
+  EEPROM_StatusTypeDef status = EEPROM_Write(virtualAddress, value);
+  atomic_flag_clear_explicit(&EEPROM_WriteInProgress, memory_order_release);
+  return status;
 }

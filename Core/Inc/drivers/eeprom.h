@@ -11,7 +11,8 @@ typedef enum
   EEPROM_NOT_FOUND,
   EEPROM_INVALID_ARGUMENT,
   EEPROM_NOT_INITIALIZED,
-  EEPROM_FLASH_ERROR
+  EEPROM_FLASH_ERROR,
+  EEPROM_BUSY
 } EEPROM_StatusTypeDef;
 
 /*
@@ -26,9 +27,11 @@ typedef enum
  * committed values and initializes empty storage. Unknown nonempty storage
  * returns EEPROM_FLASH_ERROR instead of being automatically formatted.
  *
- * Calls are blocking and must be serialized by the caller, including against
- * other flash users. Use from task/startup context, never from an ISR. Flash
- * erase/program operations stall flash execution on the STM32F405.
+ * Call EEPROM_Init() only when no reads or writes are in progress. Reads can
+ * run concurrently with a write and see the previous cached value until the
+ * new value is published. Serialize init and writes against other flash users.
+ * Use from task/startup context, never from an ISR. Flash erase/program
+ * operations stall flash execution on the STM32F405.
  * After EEPROM_FLASH_ERROR, call EEPROM_Init() before retrying an operation.
  * An interrupted/failed write may have committed; read back after reinit.
  */
@@ -37,7 +40,10 @@ EEPROM_StatusTypeDef EEPROM_Init(void);
 /* On failure, *value is unchanged. Unwritten variables return NOT_FOUND. */
 EEPROM_StatusTypeDef EEPROM_ReadVariable(uint16_t virtualAddress, uint16_t *value);
 
-/* Unchanged values do not consume flash writes. All 16-bit values are valid. */
+/*
+ * Writes are synchronous. Unchanged values do not consume flash writes.
+ * All 16-bit values are valid. Retry EEPROM_BUSY after the active write ends.
+ */
 EEPROM_StatusTypeDef EEPROM_WriteVariable(uint16_t virtualAddress, uint16_t value);
 
 #endif /* EEPROM_H */

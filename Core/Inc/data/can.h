@@ -10,6 +10,8 @@
 //  ^ cmd/reply    ^ board ID    ^ vaddr
 #define CAN_CONFIG_CMD        0xC0
 #define CAN_CONFIG_REPLY      0xC1
+/* Reply status byte when the config request could not be queued. */
+#define CAN_CONFIG_QUEUE_FULL 0x06U
 
 /* ## Debug Messages ##*/
 // DX             XX            XX

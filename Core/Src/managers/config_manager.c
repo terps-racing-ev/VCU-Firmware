@@ -15,8 +15,15 @@ typedef struct
 osMessageQueueId_t Config_WriteQueueHandle;
 osMessageQueueId_t Config_ReadQueueHandle;
 
-void Config_PackWriteReply(CAN_Message_t*, uint8_t, EEPROM_StatusTypeDef);
-void Config_PackReadReply(CAN_Message_t*, uint8_t, EEPROM_StatusTypeDef, uint16_t);
+static void Config_PackWriteReply(CAN_Message_t *msg, uint8_t vaddr, uint8_t status);
+static void Config_PackReadReply(CAN_Message_t *msg, uint8_t vaddr, uint8_t status, uint16_t value);
+
+static void Config_SendReply(const CAN_Message_t *msg)
+{
+  // The config handler can receive requests from either CAN bus.
+  CAN_SendCTRLMsg(msg);
+  CAN_SendDAQMsg(msg);
+}
 
 /**
  * Initialize config and read/write queues
@@ -61,20 +68,16 @@ void Config_Manager_Task(void *argument)
       EEPROM_StatusTypeDef status = Config_WriteVariable(w_req.virtualAddress, w_req.value);
       Config_PackWriteReply(&msg, w_req.virtualAddress, status);
 
-      // Send on both CAN buses since we don't know which it came from
-      CAN_SendCTRLMsg(&msg);
-      CAN_SendDAQMsg(&msg);
+      Config_SendReply(&msg);
     }
 
     while (osMessageQueueGet(Config_ReadQueueHandle, &r_req, NULL, 1U) == osOK)
     {
-      uint16_t value;
+      uint16_t value = 0U;
       EEPROM_StatusTypeDef status = Config_ReadVariable(r_req.virtualAddress, &value);
       Config_PackReadReply(&msg, r_req.virtualAddress, status, value);
 
-      // Send on both CAN buses since we don't know which it came from
-      CAN_SendCTRLMsg(&msg);
-      CAN_SendDAQMsg(&msg);
+      Config_SendReply(&msg);
     }
 
     uint16_t delay;
@@ -101,7 +104,12 @@ bool Config_RxHandler(const CAN_Message_t *msg) {
       .virtualAddress = (uint8_t) msg->id
     };
 
-    osMessageQueuePut(Config_ReadQueueHandle, &rr, 0U, 0U);
+    if (osMessageQueuePut(Config_ReadQueueHandle, &rr, 0U, 0U) == osErrorResource)
+    {
+      CAN_Message_t reply = {0};
+      Config_PackReadReply(&reply, rr.virtualAddress, CAN_CONFIG_QUEUE_FULL, 0U);
+      Config_SendReply(&reply);
+    }
     return true;
 
   // Write request
@@ -111,31 +119,36 @@ bool Config_RxHandler(const CAN_Message_t *msg) {
       .value = (uint16_t)(((uint16_t) msg->data[1] << 8 | msg->data[0] << 0))
     };
 
-    osMessageQueuePut(Config_WriteQueueHandle, &wr, 0U, 0U);
+    if (osMessageQueuePut(Config_WriteQueueHandle, &wr, 0U, 0U) == osErrorResource)
+    {
+      CAN_Message_t reply = {0};
+      Config_PackWriteReply(&reply, wr.virtualAddress, CAN_CONFIG_QUEUE_FULL);
+      Config_SendReply(&reply);
+    }
     return true;
   }
 
   return false;
 }
 
-void Config_PackWriteReply(CAN_Message_t *msg, uint8_t vaddr, EEPROM_StatusTypeDef status) {
+static void Config_PackWriteReply(CAN_Message_t *msg, uint8_t vaddr, uint8_t status) {
   
   msg->id = ((uint32_t) CAN_CONFIG_REPLY << 16)
             | ((uint32_t) board_id << 8)
             | ((uint32_t) vaddr);
 
-  msg->data[0] = (uint8_t) status;
+  msg->data[0] = status;
 
   msg->length = 1;
 }
 
-void Config_PackReadReply(CAN_Message_t *msg, uint8_t vaddr, EEPROM_StatusTypeDef status, uint16_t value) {
+static void Config_PackReadReply(CAN_Message_t *msg, uint8_t vaddr, uint8_t status, uint16_t value) {
   
   msg->id = ((uint32_t) CAN_CONFIG_REPLY << 16)
             | ((uint32_t) board_id << 8)
             | ((uint32_t) vaddr);
 
-  msg->data[0] = (uint8_t) status;
+  msg->data[0] = status;
   msg->data[1] = (uint8_t) value;
   msg->data[2] = (uint8_t) (value >> 8);
 
