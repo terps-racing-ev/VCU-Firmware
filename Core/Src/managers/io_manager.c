@@ -11,15 +11,20 @@ extern ADC_HandleTypeDef hadc2;
 extern TIM_HandleTypeDef htim3;
 
 static PWM_Output drs_pwm;
+static osMutexId_t drs_pwm_mutex;
+static bool drs_debug_timeout_active;
+static uint32_t drs_debug_timeout_deadline;
 
 #define IO_ADC_POLL_TIMEOUT_MS 5U
 #define IO_ADC_MAX_COUNTS 4095U
 #define IO_INPUT_12V_FULL_SCALE_MV 15000U
 #define IO_OUTPUT_5V_FULL_SCALE_MV 5000U
-#define IO_VREF_DEFAULT_MV 3300U
+#define IO_VREF_NOMINAL_MV 3300U
+#define IO_VREF_DEFAULT_MV IO_VREF_NOMINAL_MV
 #define IO_VREF_MIN_VALID_MV 2800U
 #define IO_VREF_MAX_VALID_MV 3600U
 #define IO_UPDATE_PERIOD_MS 10U
+#define IO_DRS_DEBUG_TIMEOUT_MS 10000U
 
 static HAL_StatusTypeDef _IO_ReadADCChannel(
     ADC_HandleTypeDef *adc,
@@ -27,6 +32,7 @@ static HAL_StatusTypeDef _IO_ReadADCChannel(
     uint16_t *value);
 static uint32_t _IO_ScaleADCToMillivolts(
     uint16_t raw,
+    uint32_t vref_mv,
     uint32_t full_scale_mv);
 static uint32_t _IO_CalculateVREF(void);
 static void _IO_ReadDigitalInputs(void);
@@ -34,8 +40,16 @@ static void _IO_ReadAnalogInputs(uint32_t vref_mv);
 static void _IO_ApplyDigitalOutputs(void);
 static void _IO_UpdateEFuses(uint32_t vref_mv);
 static void _IO_UpdateEFuse(EFuse *efuse, uint32_t vref_mv);
+static void _IO_CheckDRSDebugTimeout(void);
+static HAL_StatusTypeDef _IO_ApplyDRSPWM(
+    bool enabled,
+    uint16_t duty_permille);
 
 HAL_StatusTypeDef IO_Manager_Init(void) {
+    const osMutexAttr_t drs_pwm_mutex_attributes = {
+        .name = "DRSPWM"
+    };
+
     HAL_GPIO_WritePin(DRS_EN_GPIO_Port, DRS_EN_Pin, GPIO_PIN_RESET);
     /* BTG eFuse initialization: IN/EN, optional DEN, and IS ADC channel. */
     if (IO_InitEFuse(&batt_fans_L_efuse, "Batt_Fans_L_EFuse", Batt_Fans_L_IN_GPIO_Port, Batt_Fans_L_IN_Pin, BTG_DEN_GPIO_Port, BTG_DEN_Pin, &hadc1, ADC_CHANNEL_4) != HAL_OK) return HAL_ERROR;
@@ -88,6 +102,10 @@ HAL_StatusTypeDef IO_Manager_Init(void) {
     if (IO_InitAnalogIO(&hv_current_raw) != HAL_OK) return HAL_ERROR;
     if (IO_InitCurrent(&hv_current) != HAL_OK) return HAL_ERROR;
     //PWM Init seperate
+    drs_pwm_mutex = osMutexNew(&drs_pwm_mutex_attributes);
+    if (drs_pwm_mutex == NULL) return HAL_ERROR;
+    drs_debug_timeout_active = false;
+    drs_debug_timeout_deadline = 0U;
     if (PWM_Init(&drs_pwm, &htim3, TIM_CHANNEL_1) != HAL_OK) return HAL_ERROR;
     if (PWM_SetDutyPermille(&drs_pwm, 0U) != HAL_OK) return HAL_ERROR;
     if (PWM_Start(&drs_pwm) != HAL_OK)  return HAL_ERROR;
@@ -107,6 +125,7 @@ void IO_Manager_Task(void *argument)
         _IO_ReadDigitalInputs();
         _IO_ReadAnalogInputs(vref_mv);
         _IO_UpdateEFuses(vref_mv);
+        _IO_CheckDRSDebugTimeout();
         _IO_ApplyDigitalOutputs();
 
         next_wake += IO_UPDATE_PERIOD_MS;
@@ -152,10 +171,24 @@ static HAL_StatusTypeDef _IO_ReadADCChannel(
 
 static uint32_t _IO_ScaleADCToMillivolts(
     uint16_t raw,
+    uint32_t vref_mv,
     uint32_t full_scale_mv)
 {
-    return (((uint32_t)raw * full_scale_mv) + (IO_ADC_MAX_COUNTS / 2U)) /
-           IO_ADC_MAX_COUNTS;
+    uint64_t denominator;
+    uint64_t numerator;
+
+    if (vref_mv == 0U) {
+        return 0U;
+    }
+
+    /* Full-scale constants are defined at nominal VREF; correct them using
+       the measured VREF before converting the divider output. */
+    numerator = (uint64_t)raw * (uint64_t)vref_mv *
+                (uint64_t)full_scale_mv;
+    denominator = (uint64_t)IO_ADC_MAX_COUNTS *
+                  (uint64_t)IO_VREF_NOMINAL_MV;
+
+    return (uint32_t)((numerator + (denominator / 2ULL)) / denominator);
 }
 
 static uint32_t _IO_CalculateVREF(void)
@@ -224,13 +257,19 @@ static void _IO_ReadAnalogInputs(uint32_t vref_mv)
         IO_SetAnalogIO(&input_voltage_12v_raw, raw);
         IO_SetVSense(
             &input_voltage_12v,
-            _IO_ScaleADCToMillivolts(raw, IO_INPUT_12V_FULL_SCALE_MV));
+            _IO_ScaleADCToMillivolts(
+                raw,
+                vref_mv,
+                IO_INPUT_12V_FULL_SCALE_MV));
     }
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_12, &raw) == HAL_OK) {
         IO_SetAnalogIO(&output_voltage_5v_raw, raw);
         IO_SetVSense(
             &output_voltage_5v,
-            _IO_ScaleADCToMillivolts(raw, IO_OUTPUT_5V_FULL_SCALE_MV));
+            _IO_ScaleADCToMillivolts(
+                raw,
+                vref_mv,
+                IO_OUTPUT_5V_FULL_SCALE_MV));
     }
     if (_IO_ReadADCChannel(&hadc1, ADC_CHANNEL_15, &raw) == HAL_OK) {
         IO_SetAnalogIO(&data_rail_sns, raw);
@@ -281,7 +320,7 @@ static void _IO_UpdateEFuses(uint32_t vref_mv)
     _IO_UpdateEFuse(&drs_efuse, vref_mv);
 }
 
-HAL_StatusTypeDef IO_SetDRSPWM(
+static HAL_StatusTypeDef _IO_ApplyDRSPWM(
     bool enabled,
     uint16_t duty_permille)
 {
@@ -293,11 +332,10 @@ HAL_StatusTypeDef IO_SetDRSPWM(
 
     if (!enabled) {
         status = IO_SetEFuseCommand(&drs_efuse, false);
-        if (status != HAL_OK) {
-            return status;
+        if (PWM_SetDutyPermille(&drs_pwm, 0U) != HAL_OK) {
+            status = HAL_ERROR;
         }
-
-        return PWM_SetDutyPermille(&drs_pwm, 0U);
+        return status;
     }
 
     status = PWM_SetDutyPermille(&drs_pwm, duty_permille);
@@ -305,10 +343,95 @@ HAL_StatusTypeDef IO_SetDRSPWM(
         return status;
     }
 
-    return IO_SetEFuseCommand(&drs_efuse, true);
+    status = IO_SetEFuseCommand(&drs_efuse, true);
+    if (status != HAL_OK) {
+        (void)PWM_SetDutyPermille(&drs_pwm, 0U);
+    }
+    return status;
+}
+
+HAL_StatusTypeDef IO_SetDRSPWM(
+    bool enabled,
+    uint16_t duty_permille)
+{
+    HAL_StatusTypeDef status;
+
+    if (duty_permille > PWM_DUTY_PERMILLE_MAX ||
+        drs_pwm_mutex == NULL ||
+        osMutexAcquire(drs_pwm_mutex, osWaitForever) != osOK) {
+        return HAL_ERROR;
+    }
+
+    /* A normal firmware command takes ownership away from debug CAN. */
+    drs_debug_timeout_active = false;
+    status = _IO_ApplyDRSPWM(enabled, duty_permille);
+
+    (void)osMutexRelease(drs_pwm_mutex);
+    return status;
+}
+
+HAL_StatusTypeDef IO_SetDRSPWMDebug(
+    bool enabled,
+    uint16_t duty_permille)
+{
+    HAL_StatusTypeDef status;
+
+    if (duty_permille > PWM_DUTY_PERMILLE_MAX ||
+        drs_pwm_mutex == NULL ||
+        osMutexAcquire(drs_pwm_mutex, osWaitForever) != osOK) {
+        return HAL_ERROR;
+    }
+
+    status = _IO_ApplyDRSPWM(enabled, duty_permille);
+    if (status == HAL_OK) {
+        drs_debug_timeout_active = enabled;
+        drs_debug_timeout_deadline =
+            osKernelGetTickCount() + IO_DRS_DEBUG_TIMEOUT_MS;
+    } else if (!enabled) {
+        /* Retry a failed disable from the manager task. */
+        drs_debug_timeout_active = true;
+        drs_debug_timeout_deadline = osKernelGetTickCount();
+    } else {
+        drs_debug_timeout_active = false;
+    }
+
+    (void)osMutexRelease(drs_pwm_mutex);
+    return status;
+}
+
+static void _IO_CheckDRSDebugTimeout(void)
+{
+    uint32_t now;
+
+    if (drs_pwm_mutex == NULL ||
+        osMutexAcquire(drs_pwm_mutex, osWaitForever) != osOK) {
+        return;
+    }
+
+    now = osKernelGetTickCount();
+    if (drs_debug_timeout_active &&
+        (int32_t)(now - drs_debug_timeout_deadline) >= 0) {
+        if (_IO_ApplyDRSPWM(false, 0U) == HAL_OK) {
+            drs_debug_timeout_active = false;
+        } else {
+            /* Keep retrying the safe state on following manager cycles. */
+            drs_debug_timeout_deadline = now;
+        }
+    }
+
+    (void)osMutexRelease(drs_pwm_mutex);
 }
 
 uint16_t IO_GetDRSPWMDutyPermille(void)
 {
-    return PWM_GetDutyPermille(&drs_pwm);
+    uint16_t duty_permille;
+
+    if (drs_pwm_mutex == NULL ||
+        osMutexAcquire(drs_pwm_mutex, osWaitForever) != osOK) {
+        return 0U;
+    }
+
+    duty_permille = PWM_GetDutyPermille(&drs_pwm);
+    (void)osMutexRelease(drs_pwm_mutex);
+    return duty_permille;
 }

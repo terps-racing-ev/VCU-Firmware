@@ -10,6 +10,7 @@ extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 
 #define CAN_TX_RETRY_DELAY_MS 1U
+#define CAN_HEARTBEAT_PERIOD_MS 100U
 
 osMessageQueueId_t CTRL_CAN_RxQueueHandle;
 osMessageQueueId_t DAQ_CAN_RxQueueHandle;
@@ -108,7 +109,10 @@ void CTRL_CAN_Manager_Task(void *argument)
     .RTR = CAN_RTR_DATA,
     .TransmitGlobalTime = DISABLE
   };
+  CAN_Message_t heartbeat = {.id = 0, .length = 0};
   uint32_t mailbox;
+  uint32_t last_heartbeat =
+      osKernelGetTickCount() - CAN_HEARTBEAT_PERIOD_MS;
   HAL_StatusTypeDef status;
 
   for (;;)
@@ -141,11 +145,13 @@ void CTRL_CAN_Manager_Task(void *argument)
       }
     }
 
-    CAN_Message_t msg = {
-    .id = 0,
-    .length = 0
-    };
-    CAN_SendCTRLMsg(&msg);
+    // Heartbeat
+    uint32_t now = osKernelGetTickCount();
+    if ((uint32_t)(now - last_heartbeat) >= CAN_HEARTBEAT_PERIOD_MS &&
+        CAN_SendCTRLMsg(&heartbeat) == osOK)
+    {
+      last_heartbeat = now;
+    }
 
     uint16_t delay;
     Config_ReadVariable(CONFIG_CTRL_CAN_MANAGER_DELAY_MS, &delay);

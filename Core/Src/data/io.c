@@ -547,7 +547,11 @@ void IO_SetCurrent(Current *c, int32_t value) {
 
 void IO_SetVSense(VSense_t *v, uint32_t value) {
     uint32_t now = osKernelGetTickCount();
+    int32_t filtered_value = MovingAverage_Update(&v->ma, (int32_t)value);
 
-    atomic_store_explicit(&v->value, value, memory_order_relaxed);
+    atomic_store_explicit(
+        &v->value,
+        (uint32_t)filtered_value,
+        memory_order_relaxed);
     atomic_store_explicit(&v->last_updated, now, memory_order_relaxed);
 }

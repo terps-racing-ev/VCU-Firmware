@@ -2,6 +2,7 @@
 #define DATA_CAN_H
 
 #include "cmsis_os.h"
+#include "stm32f4xx_hal.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -49,6 +50,7 @@ extern CAN_Statistics_t daq_can_statistics;
 
 typedef bool (*CAN_RxHandler)(const CAN_Message_t *message);
 
+HAL_StatusTypeDef CAN_Init(void);
 osStatus_t CAN_SendCTRLMsg(const CAN_Message_t *message);
 osStatus_t CAN_SendDAQMsg(const CAN_Message_t *message);
 void CAN_ResetStatistics(CAN_Statistics_t *stats);

@@ -24,6 +24,7 @@
 /* USER CODE BEGIN Includes */
 
 #include <string.h>
+#include "data/can.h"
 #include "managers/can_manager.h"
 #include "managers/config_manager.h"
 #include "managers/debug_manager.h"
@@ -191,7 +192,9 @@ int main(void)
   osKernelInitialize();
 
   /* USER CODE BEGIN RTOS_MUTEX */
-  /* add mutexes, ... */
+  if (CAN_Init() != HAL_OK) {
+    Error_Handler();
+  }
   /* USER CODE END RTOS_MUTEX */
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */

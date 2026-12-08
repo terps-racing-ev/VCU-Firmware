@@ -1,0 +1,95 @@
+2026-12-03 17:01:16,922 trev_cantools Starting flash board=0 version=0 reply_timeout=1s
+2026-12-03 17:01:17,340 trev_cantools.pcan Detected PCAN channels: ['PCAN_USBBUS1']
+2026-12-03 17:01:17,360 trev_cantools.adapter Skipped canable detection: CANable support is missing; install it with python -m pip install -r requirements.txt
+2026-12-03 17:01:17,360 trev_cantools.adapter Auto-detected PCAN PCAN_USBBUS1 (PCAN-USB FD) from ['PCAN PCAN_USBBUS1 (PCAN-USB FD)']
+2026-12-03 17:01:17,360 trev_cantools.pcan Opening PCAN channel=PCAN_USBBUS1 bitrate=500000
+2026-12-03 17:01:17,428 trev_cantools.can TX request id=0x00D00000 dlc=0
+2026-12-03 17:01:17,528 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,529 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,579 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,579 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,580 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,630 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,630 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,630 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,680 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,680 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,680 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,730 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,731 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,731 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,781 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,781 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,781 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,831 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,832 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,832 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,883 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,883 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,883 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,933 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,933 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,934 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:17,984 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:17,984 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:17,984 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,034 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,034 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,034 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,085 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,085 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,085 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,135 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,136 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,136 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,186 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,186 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,186 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,237 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,237 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,237 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,287 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,287 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,288 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,338 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,338 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,338 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,388 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,389 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,389 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,439 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,440 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,440 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.05s
+2026-12-03 17:01:18,490 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,491 trev_cantools.can TX request id=0x00B00001 dlc=4
+2026-12-03 17:01:18,491 trev_cantools.can Waiting for RX id=0x00B10001 timeout=0.0374922s
+2026-12-03 17:01:18,529 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:18,529 trev_cantools.can Waiting for RX id=0x00B10001 timeout=1s
+2026-12-03 17:01:19,529 trev_cantools.can RX timeout id=0x00B10001
+2026-12-03 17:01:19,529 trev_cantools.pcan Shutting down PCAN channel=PCAN_USBBUS1
+2026-12-03 17:01:19,678 trev_cantools Flasher failed
+Traceback (most recent call last):
+  File "C:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools\flasher\cli.py", line 182, in start_flash
+    reply = receive_reply(bus, reply_id, timeout)
+  File "C:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools\drivers\common.py", line 69, in receive_reply
+    raise ReplyTimeout(
+    ...<2 lines>...
+    )
+drivers.common.ReplyTimeout: Timed out waiting for reply on extended ID 0x00B10001. Check the CAN bitrate and wiring.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools\flasher\cli.py", line 467, in run_command
+    flash_images(bus, args.board_id, args.bank_a, args.bank_b,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 args.image_version, args.timeout)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools\flasher\cli.py", line 338, in flash_images
+    slot = start_flash(bus, board_id, image_version, timeout)
+  File "C:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools\flasher\cli.py", line 184, in start_flash
+    raise ReplyTimeout(
+    ...<3 lines>...
+    ) from exc
+drivers.common.ReplyTimeout: No start-flash reply from device 0 after reset, 1s of requests, and 1s waiting for slot erase.
+2026-12-03 17:01:19,684 trev_cantools Flasher exit code=1

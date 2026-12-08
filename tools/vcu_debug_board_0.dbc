@@ -1,4 +1,4 @@
-VERSION "VCU debug protocol 1"
+VERSION "VCU debug protocol 2"
 
 NS_ :
     CM_
@@ -20,6 +20,17 @@ BO_ 2161180672 VCU_DebugReply: 6 VCU
  SG_ Mode : 16|8@1+ (1,0) [0|255] "" DebugTool
  SG_ GroupMask : 24|8@1+ (1,0) [0|255] "" DebugTool
  SG_ Period : 32|16@1+ (1,0) [0|65535] "ms" DebugTool
+
+BO_ 2161115137 VCU_DebugDRSPWMCommand: 4 DebugTool
+ SG_ Enabled : 0|8@1+ (1,0) [0|255] "" VCU
+ SG_ Duty : 8|16@1+ (1,0) [0|65535] "permille" VCU
+ SG_ Token : 24|8@1+ (1,0) [0|255] "" VCU
+
+BO_ 2161180673 VCU_DebugDRSPWMReply: 5 VCU
+ SG_ Token : 0|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ Result : 8|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ AppliedEnabled : 16|8@1+ (1,0) [0|255] "" DebugTool
+ SG_ AppliedDuty : 24|16@1+ (1,0) [0|65535] "permille" DebugTool
 
 BO_ 2161246208 VCU_DebugHeader: 5 VCU
  SG_ SnapshotSequence : 0|8@1+ (1,0) [0|255] "" DebugTool
@@ -139,8 +150,15 @@ VAL_ 2161115136 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
 CM_ SG_ 2161115136 GroupMask "Bit mask: bit 0 digital, 1 analog, 2 converted, 3 eFuse, 4 PWM. Zero selects all groups.";
 CM_ SG_ 2161115136 Token "Echoed in VCU_DebugReply.";
 CM_ BO_ 2161180672 "Acknowledgement for VCU_DebugCommand.";
-VAL_ 2161180672 Result 0 "OK" 1 "BadLength" 2 "BadMode" 3 "BadGroupMask" 4 "BadPeriod" 5 "NotInitialized" ;
+VAL_ 2161180672 Result 0 "OK" 1 "BadLength" 2 "BadMode" 3 "BadGroupMask" 4 "BadPeriod" 5 "NotInitialized" 6 "BadEnable" 7 "BadDuty" 8 "ApplyFailed" ;
 VAL_ 2161180672 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
+CM_ BO_ 2161115137 "Temporarily control DRS PWM for debugging. An enabled command expires after 10 seconds unless renewed.";
+VAL_ 2161115137 Enabled 0 "Disabled" 1 "Enabled" ;
+CM_ SG_ 2161115137 Duty "Valid range is 0..1000.";
+CM_ SG_ 2161115137 Token "Echoed in VCU_DebugDRSPWMReply.";
+CM_ BO_ 2161180673 "Acknowledgement and applied state for VCU_DebugDRSPWMCommand.";
+VAL_ 2161180673 Result 0 "OK" 1 "BadLength" 2 "BadMode" 3 "BadGroupMask" 4 "BadPeriod" 5 "NotInitialized" 6 "BadEnable" 7 "BadDuty" 8 "ApplyFailed" ;
+VAL_ 2161180673 AppliedEnabled 0 "Disabled" 1 "Enabled" ;
 CM_ BO_ 2161246208 "First frame in each debug snapshot.";
 VAL_ 2161246208 Mode 0 "Off" 1 "Snapshot" 2 "Periodic" ;
 VAL_ 2161246256 Status 0 "Uninitialized" 1 "Off" 2 "On" 3 "OpenLoad" 4 "OverCurrent" 5 "ShortCircuit" 6 "DiagnosticError" 7 "Stale" ;

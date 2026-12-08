@@ -28,6 +28,12 @@ typedef enum {
 #define DEBUG_MIN_PERIOD_MS     20U
 #define DEBUG_MAX_PERIOD_MS     10000U
 
+/* CAN_DEBUG_CMD/CAN_DEBUG_REPLY low-byte subtypes. */
+typedef enum {
+    DEBUG_COMMAND_TELEMETRY = 0x00,
+    DEBUG_COMMAND_DRS_PWM = 0x01
+} DebugCommandType;
+
 /*
  * Extended debug command ID:
  *   [23:16] CAN_DEBUG_CMD, [15:8] board ID, [7:0] 0
@@ -43,6 +49,21 @@ typedef enum {
  * DEBUG_MODE_PERIODIC sends immediately, then at the requested interval.
  * A zero periodic interval selects DEBUG_DEFAULT_PERIOD_MS.
  * Telemetry and replies are sent on CTRL CAN.
+ */
+
+/*
+ * Temporary DRS control command:
+ *   ID: [23:16] CAN_DEBUG_CMD, [15:8] board ID, [7:0] 0x01
+ *   payload: [enabled, duty_permille_le16, token]
+ *
+ * Reply:
+ *   ID: [23:16] CAN_DEBUG_REPLY, [15:8] board ID, [7:0] 0x01
+ *   payload: [token, result, applied_enabled, applied_duty_permille_le16]
+ *
+ * Valid enabled values are 0 and 1, and duty is limited to 0..1000. An
+ * enabled command is automatically disabled after 10 seconds unless another
+ * debug DRS command renews it. A normal firmware IO_SetDRSPWM() call cancels
+ * the debug timeout and takes persistent ownership of the output.
  */
 
 /* CAN_DEBUG_DATA low-byte telemetry subtype. */
@@ -68,7 +89,8 @@ typedef enum {
  * Reply payload:
  *   [token, result, mode, groups, period_ms_le16]
  * Result values: 0 OK, 1 bad length, 2 bad mode, 3 bad group mask,
- *                4 bad period, 5 debug manager not initialized.
+ *                4 bad period, 5 debug manager not initialized,
+ *                6 bad enable, 7 bad duty, 8 output apply failed.
  *
  * Telemetry ID:
  *   [23:16] CAN_DEBUG_DATA, [15:8] board ID, [7:0] DebugDataType

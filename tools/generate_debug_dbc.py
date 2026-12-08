@@ -88,6 +88,9 @@ RESULT_VALUES = {
     3: "BadGroupMask",
     4: "BadPeriod",
     5: "NotInitialized",
+    6: "BadEnable",
+    7: "BadDuty",
+    8: "ApplyFailed",
 }
 EFUSE_STATUS_VALUES = {
     0: "Uninitialized",
@@ -163,6 +166,42 @@ def build_messages(board_id: int) -> list[Message]:
                 sig("Period", 32, 16, unit="ms"),
             ),
             "Acknowledgement for VCU_DebugCommand.",
+        ),
+        Message(
+            make_id(CAN_DEBUG_CMD, board_id, 0x01),
+            "VCU_DebugDRSPWMCommand",
+            4,
+            "DebugTool",
+            "VCU",
+            (
+                sig("Enabled", 0, 8, values={0: "Disabled", 1: "Enabled"}),
+                sig(
+                    "Duty",
+                    8,
+                    16,
+                    unit="permille",
+                    comment="Valid range is 0..1000.",
+                ),
+                sig("Token", 24, 8, comment="Echoed in VCU_DebugDRSPWMReply."),
+            ),
+            (
+                "Temporarily control DRS PWM for debugging. An enabled command "
+                "expires after 10 seconds unless renewed."
+            ),
+        ),
+        Message(
+            make_id(CAN_DEBUG_REPLY, board_id, 0x01),
+            "VCU_DebugDRSPWMReply",
+            5,
+            "VCU",
+            "DebugTool",
+            (
+                sig("Token", 0, 8),
+                sig("Result", 8, 8, values=RESULT_VALUES),
+                sig("AppliedEnabled", 16, 8, values={0: "Disabled", 1: "Enabled"}),
+                sig("AppliedDuty", 24, 16, unit="permille"),
+            ),
+            "Acknowledgement and applied state for VCU_DebugDRSPWMCommand.",
         ),
         Message(
             data_id(0x00),
@@ -319,7 +358,7 @@ def escape_dbc(text: str) -> str:
 def render_dbc(board_id: int) -> str:
     messages = build_messages(board_id)
     lines = [
-        'VERSION "VCU debug protocol 1"',
+        'VERSION "VCU debug protocol 2"',
         "",
         "NS_ :",
         "    CM_",

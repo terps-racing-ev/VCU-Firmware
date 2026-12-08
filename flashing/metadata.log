@@ -1,6 +1,6 @@
-Metadata read at 2026-12-02T01:48:14.434Z
-Working directory: c:\Users\adisa\Documents\Workspace\TREV\Code\VCU-Firmware\VCU-Firmware\flashing\trev-cantools
-Command: C:\Users\adisa\AppData\Local\Python\bin\python.EXE -m flasher read --board-id 0 --channel PCAN_USBBUS1 --bitrate 500000
+Metadata read at 2026-12-02T02:15:31.761Z
+Working directory: c:\Users\judel\Files\Terps Racing\VCU\CANEdge-Log-Uploader-main\CANEdge-Log-Uploader-main\VCU-Firmware\flashing\trev-cantools
+Command: C:\Users\judel\AppData\Local\Programs\Python\Python313\python.EXE -m flasher read --board-id 0 --channel PCAN_USBBUS1 --bitrate 500000
 Exit code: 1
 
 

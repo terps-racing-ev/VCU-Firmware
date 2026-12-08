@@ -8,9 +8,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define DEBUG_COMMAND_LENGTH 5U
+#define DEBUG_TELEMETRY_COMMAND_LENGTH 5U
+#define DEBUG_DRS_COMMAND_LENGTH 4U
 #define DEBUG_EVENT_CONFIG_CHANGED (1U << 0)
-#define DEBUG_PROTOCOL_VERSION 1U
+#define DEBUG_PROTOCOL_VERSION 2U
 
 typedef enum {
     DEBUG_RESULT_OK = 0,
@@ -18,7 +19,10 @@ typedef enum {
     DEBUG_RESULT_BAD_MODE = 2,
     DEBUG_RESULT_BAD_GROUP_MASK = 3,
     DEBUG_RESULT_BAD_PERIOD = 4,
-    DEBUG_RESULT_NOT_INITIALIZED = 5
+    DEBUG_RESULT_NOT_INITIALIZED = 5,
+    DEBUG_RESULT_BAD_ENABLE = 6,
+    DEBUG_RESULT_BAD_DUTY = 7,
+    DEBUG_RESULT_APPLY_FAILED = 8
 } DebugResult;
 
 typedef struct {
@@ -137,6 +141,27 @@ static void Debug_SendReply(
     reply.data[2] = (uint8_t)mode;
     reply.data[3] = groups;
     Debug_PackU16(&reply.data[4], period_ms);
+
+    (void)CAN_SendCTRLMsg(&reply);
+}
+
+static void Debug_SendDRSPWMReply(
+    uint8_t token,
+    DebugResult result)
+{
+    CAN_Message_t reply = {
+        .id = Debug_MakeId(CAN_DEBUG_REPLY, DEBUG_COMMAND_DRS_PWM),
+        .length = 5U,
+        .data = {0U}
+    };
+    EFuseSnapshot drs_snapshot = {0};
+
+    reply.data[0] = token;
+    reply.data[1] = (uint8_t)result;
+    if (IO_GetEFuseSnapshot(&drs_efuse, &drs_snapshot) == HAL_OK) {
+        reply.data[2] = drs_snapshot.command ? 1U : 0U;
+    }
+    Debug_PackU16(&reply.data[3], IO_GetDRSPWMDutyPermille());
 
     (void)CAN_SendCTRLMsg(&reply);
 }
@@ -401,6 +426,7 @@ bool Debug_RxHandler(const CAN_Message_t *message)
     uint8_t token = 0U;
     uint8_t command;
     uint8_t message_board_id;
+    uint8_t command_type;
 
     if (message == NULL) {
         return false;
@@ -408,13 +434,45 @@ bool Debug_RxHandler(const CAN_Message_t *message)
 
     command = (uint8_t)(message->id >> 16);
     message_board_id = (uint8_t)(message->id >> 8);
+    command_type = (uint8_t)message->id;
     if (command != CAN_DEBUG_CMD ||
-        message_board_id != board_id ||
-        (uint8_t)message->id != 0U) {
+        message_board_id != board_id) {
         return false;
     }
 
-    if (message->length != DEBUG_COMMAND_LENGTH) {
+    if (command_type == DEBUG_COMMAND_DRS_PWM) {
+        bool enabled = false;
+        uint16_t duty_permille = 0U;
+
+        if (message->length != DEBUG_DRS_COMMAND_LENGTH) {
+            result = DEBUG_RESULT_BAD_LENGTH;
+        } else {
+            token = message->data[3];
+            duty_permille =
+                (uint16_t)message->data[1] |
+                ((uint16_t)message->data[2] << 8);
+
+            if (message->data[0] > 1U) {
+                result = DEBUG_RESULT_BAD_ENABLE;
+            } else if (duty_permille > IO_DRS_PWM_DUTY_PERMILLE_MAX) {
+                result = DEBUG_RESULT_BAD_DUTY;
+            } else {
+                enabled = message->data[0] != 0U;
+                if (IO_SetDRSPWMDebug(enabled, duty_permille) != HAL_OK) {
+                    result = DEBUG_RESULT_APPLY_FAILED;
+                }
+            }
+        }
+
+        Debug_SendDRSPWMReply(token, result);
+        return true;
+    }
+
+    if (command_type != DEBUG_COMMAND_TELEMETRY) {
+        return false;
+    }
+
+    if (message->length != DEBUG_TELEMETRY_COMMAND_LENGTH) {
         result = DEBUG_RESULT_BAD_LENGTH;
     } else {
         requested_mode = (DebugMode)message->data[0];
